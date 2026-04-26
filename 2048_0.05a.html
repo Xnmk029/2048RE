@@ -10,33 +10,100 @@
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap');
 
         :root {
-            --bg-color: #050505;
-            --grid-color: #1a1a1a;
+            --bg-color: #1a1a1a;
+            --fg: #ffffff;
+            --muted: #e0e0e0;
+            --dim: rgba(255,255,255,.12);
+            --accent: rgba(255,255,255,.25);
+            --cell-bg: rgba(255,255,255,.06);
+            --grid-line: rgba(255,255,255,.18);
             --primary-glow: rgba(0, 255, 136, 0.5);
             --danger-glow: rgba(255, 0, 85, 0.5);
             --tile-base: #2a2a2a;
             --combo-fill: #ff00ff;
+            --skill-size: clamp(56px, 8vmin, 92px);
+            --skill-depth: 10px;
         }
 
         body {
             background-color: var(--bg-color);
-            color: #e0e0e0;
+            color: var(--fg);
             font-family: 'JetBrains Mono', monospace;
             overflow: hidden;
             touch-action: none;
         }
 
+        /* 主布局 */
+        .game-shell {
+            display: grid;
+            grid-template-columns: 15% 1fr 15%;
+            grid-template-rows: auto 1fr auto;
+            grid-template-areas:
+                "enemies enemies enemies"
+                "hp board shield"
+                "skills skills skills";
+            width: 100vw;
+            height: 100vh;
+            gap: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 消失点指导线 */
+        .vp-lines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: .05;
+        }
+
+        .vp-lines line {
+            stroke: #ffffff;
+            stroke-width: 1;
+        }
+
+        /* 角落装饰 */
+        .corner-mark {
+            position: fixed;
+            font-size: 9px;
+            letter-spacing: 2px;
+            color: rgba(255,255,255,.22);
+            z-index: 10;
+        }
+
+        .corner-mark.tl { top: 8px; left: 12px; }
+        .corner-mark.tr { top: 8px; right: 12px; }
+        .corner-mark.bl { bottom: 8px; left: 12px; }
+        .corner-mark.br { bottom: 8px; right: 12px; }
+
+        /* 标题 */
+        .title-bar {
+            position: fixed;
+            top: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            letter-spacing: 6px;
+            color: rgba(255,255,255,.35);
+            z-index: 10;
+        }
+
         /* 3D 视角设置 */
         .stage-container {
-            perspective: 1200px;
+            perspective: 1000px;
         }
 
         #grid-container {
-            transform: rotateX(25deg);
+            transform: rotateX(55deg);
             transform-style: preserve-3d;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
             position: relative;
-            background-color: var(--grid-color);
+            background: rgba(255,255,255,.03);
+            border: 1.5px solid var(--grid-line);
         }
 
         /* 方块动画样式 */
@@ -107,115 +174,770 @@
         .combo-bar-fill {
             transition: width 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
+
+        /* 敌人区域 */
+        .enemies-area {
+            grid-area: enemies;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding: 24px 0 10px;
+            perspective: 900px;
+        }
+
+        .enemies-row {
+            display: flex;
+            gap: 32px;
+            align-items: flex-end;
+            transform: perspective(900px) rotateX(20deg);
+            transform-origin: bottom center;
+        }
+
+        .enemy-unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .enemy-cube {
+            position: relative;
+            width: 52px;
+            height: 52px;
+            border: 1.5px solid var(--muted);
+            background: transparent;
+            transform-style: preserve-3d;
+            transition: transform .3s;
+        }
+
+        .enemy-cube::before {
+            content: '';
+            position: absolute;
+            top: -12px;
+            left: 6px;
+            width: 52px;
+            height: 52px;
+            border: 1.5px solid rgba(255,255,255,.3);
+            transform: skewX(-10deg);
+            background: rgba(255,255,255,.03);
+        }
+
+        .enemy-cube::after {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: 12px;
+            width: 52px;
+            height: 52px;
+            border: 1.5px solid rgba(255,255,255,.18);
+            transform: skewY(-10deg);
+            background: rgba(255,255,255,.02);
+        }
+
+        .enemy-hp-bar {
+            width: 50px;
+            height: 4px;
+            border: 1px solid var(--muted);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 3px;
+        }
+
+        .enemy-hp-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: var(--muted);
+            transition: width .4s;
+        }
+
+        .enemy-label {
+            font-size: 9px;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,.5);
+            margin-top: 2px;
+        }
+
+        .enemies-area .enemy-unit:nth-child(1) .enemy-cube { transform: scale(.65); }
+        .enemies-area .enemy-unit:nth-child(2) .enemy-cube { transform: scale(.8); }
+        .enemies-area .enemy-unit:nth-child(3) .enemy-cube { transform: scale(1); }
+        .enemies-area .enemy-unit:nth-child(4) .enemy-cube { transform: scale(.8); }
+        .enemies-area .enemy-unit:nth-child(5) .enemy-cube { transform: scale(.65); }
+
+        /* HP 区域 */
+        .hp-area {
+            grid-area: hp;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 8px;
+        }
+
+        .bar-label {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            color: var(--fg);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .trapezoid-bar {
+            position: relative;
+            width: 55%;
+            height: 60vh;
+            clip-path: polygon(18% 0%, 82% 0%, 100% 100%, 0% 100%);
+            background: var(--dim);
+            display: flex;
+            flex-direction: column-reverse;
+            padding: 6px 3px;
+        }
+
+        .trapezoid-bar .segment {
+            flex: 1;
+            border-top: 1px solid rgba(255,255,255,.15);
+            margin: 1px 2px;
+            transition: background .4s;
+        }
+
+        .trapezoid-bar .segment.filled {
+            background: rgba(255,255,255,.2);
+        }
+
+        .trapezoid-bar .segment.filled-bright {
+            background: rgba(255,255,255,.35);
+        }
+
+        .trapezoid-border {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* 护盾区域 */
+        .shield-area {
+            grid-area: shield;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 8px;
+        }
+
+        .shield-area .trapezoid-bar {
+            clip-path: polygon(0% 0%, 100% 0%, 82% 100%, 18% 100%);
+        }
+
+        /* 游戏板区域 */
+        .board-area {
+            grid-area: board;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px;
+        }
+
+        .board-wrapper {
+            transform: perspective(1000px) rotateX(55deg);
+            transform-origin: center center;
+            transition: transform .5s;
+        }
+
+        /* 技能区域 */
+        .skills-area {
+            grid-area: skills;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 14px 0 24px;
+        }
+
+        .skills-label {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            color: var(--fg);
+            margin-bottom: 8px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+        }
+
+        .skills-label::after {
+            content: '';
+            display: block;
+            width: 50%;
+            height: 1px;
+            background: var(--grid-line);
+            margin: 8px auto 0;
+        }
+
+        .skills-row {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            perspective: 600px;
+            margin-top: 10px;
+        }
+
+        .skill-box {
+            width: var(--skill-size);
+            height: var(--skill-size);
+            position: relative;
+            transform-style: preserve-3d;
+            transform: perspective(600px) rotateX(-10deg) rotateY(0deg);
+            transition: transform .3s;
+        }
+
+        .skill-box:hover {
+            transform: perspective(600px) rotateX(-10deg) rotateY(8deg) scale(1.06);
+        }
+
+        .skill-face {
+            position: absolute;
+            border: 1.5px solid var(--muted);
+            background: rgba(255,255,255,.03);
+        }
+
+        .skill-face.front {
+            width: var(--skill-size);
+            height: var(--skill-size);
+            transform: translateZ(var(--skill-depth));
+        }
+
+        .skill-face.back {
+            width: var(--skill-size);
+            height: var(--skill-size);
+            transform: translateZ(calc(-1 * var(--skill-depth)));
+        }
+
+        .skill-face.top {
+            width: var(--skill-size);
+            height: calc(var(--skill-depth) * 2);
+            transform: rotateX(90deg) translateZ(var(--skill-depth));
+            transform-origin: top center;
+            border-bottom: none;
+        }
+
+        .skill-face.bottom {
+            width: var(--skill-size);
+            height: calc(var(--skill-depth) * 2);
+            transform: rotateX(-90deg) translateZ(calc(var(--skill-size) - calc(var(--skill-depth) * 2) + var(--skill-depth)));
+            transform-origin: bottom center;
+            border-top: none;
+        }
+
+        .skill-face.left {
+            width: calc(var(--skill-depth) * 2);
+            height: var(--skill-size);
+            transform: rotateY(-90deg) translateZ(var(--skill-depth));
+            transform-origin: left center;
+            border-right: none;
+        }
+
+        .skill-face.right {
+            width: calc(var(--skill-depth) * 2);
+            height: var(--skill-size);
+            transform: rotateY(90deg) translateZ(calc(var(--skill-size) - calc(var(--skill-depth) * 2) + var(--skill-depth)));
+            transform-origin: right center;
+            border-left: none;
+        }
+
+        .skill-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) translateZ(calc(var(--skill-depth) + 1px));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .skill-content span {
+            font-size: 8px;
+            color: var(--muted);
+            font-weight: bold;
+            margin-bottom: 4px;
+            text-align: center;
+        }
+
+        .skill-content i {
+            font-size: 16px;
+        }
+
+        /* 响应式设计 */
+        @media(max-width:900px) {
+            .game-shell {
+                grid-template-columns: 12% 1fr 12%;
+            }
+            #grid-container {
+                width: 220px;
+                height: 220px;
+            }
+            .skill-box {
+                width: 50px;
+                height: 50px;
+            }
+            .skill-face.front,
+            .skill-face.back {
+                width: 50px;
+                height: 50px;
+            }
+            .skill-face.top,
+            .skill-face.bottom {
+                width: 50px;
+                height: 12px;
+            }
+            .skill-face.left,
+            .skill-face.right {
+                width: 12px;
+                height: 50px;
+            }
+            .enemy-cube {
+                width: 40px;
+                height: 40px;
+            }
+            .enemies-row {
+                gap: 18px;
+            }
+            .trapezoid-bar {
+                height: 50vh;
+            }
+        }
+
+        @media(max-width:600px) {
+            .game-shell {
+                grid-template-columns: 10% 1fr 10%;
+            }
+            #grid-container {
+                width: 170px;
+                height: 170px;
+            }
+            .trapezoid-bar {
+                height: 42vh;
+            }
+            .enemies-row {
+                gap: 12px;
+            }
+            .skills-row {
+                gap: 14px;
+            }
+        }
+
+        /* 触控设备适配 */
+        @media(hover:none) {
+            .skill-box:active {
+                transform: perspective(600px) rotateX(-10deg) rotateY(8deg) scale(1.06);
+            }
+        }
+
+        /* 语言选择器样式 */
+        .language-selector {
+            display: flex;
+            gap: 8px;
+        }
+
+        .lang-btn {
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .lang-btn.active {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            border-color: rgba(0, 255, 136, 0.5);
+        }
+
+        /* 道具栏样式 */
+        .item-slot {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--grid-line);
+            background: rgba(255,255,255,.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .item-slot:hover {
+            background: rgba(255,255,255,.12);
+            transform: scale(1.05);
+        }
+
+        .item-icon {
+            font-size: 16px;
+        }
+
+        .item-count {
+            position: absolute;
+            bottom: -8px;
+            right: -8px;
+            background: rgba(0,255,136,0.8);
+            color: black;
+            font-size: 10px;
+            font-weight: bold;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 道具动画 */
+        @keyframes item-glow {
+            0% { box-shadow: 0 0 5px rgba(0,255,136,0.5); }
+            50% { box-shadow: 0 0 15px rgba(0,255,136,0.8); }
+            100% { box-shadow: 0 0 5px rgba(0,255,136,0.5); }
+        }
+
+        .item-slot.has-item {
+            animation: item-glow 2s infinite;
+        }
     </style>
 </head>
-<body class="flex flex-col items-center justify-center min-h-screen p-4">
+<body>
+    <!-- 消失点指导线 -->
+    <svg class="vp-lines" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+        <line x1="960" y1="0" x2="0"    y2="1080"/>
+        <line x1="960" y1="0" x2="1920" y2="1080"/>
+        <line x1="960" y1="0" x2="960"  y2="1080"/>
+        <line x1="960" y1="0" x2="320"  y2="1080"/>
+        <line x1="960" y1="0" x2="1600" y2="1080"/>
+    </svg>
+
+    <!-- 标题 -->
+    <div class="title-bar">M A T R I X &nbsp; S P I R E</div>
+
+    <!-- 角落装饰 -->
+    <span class="corner-mark tl">SYS://ROGUE</span>
+    <span class="corner-mark tr">v0.05</span>
+    <span class="corner-mark bl">WIRE</span>
+    <span class="corner-mark br">FRAME</span>
+    
+    <!-- 语言选择 -->
+    <div class="language-selector fixed top-4 right-4 z-20">
+        <button onclick="changeLanguage('zh')" class="lang-btn px-2 py-1 text-xs bg-gray-800 border border-gray-700 text-gray-400 hover:bg-gray-700 transition-all">中文</button>
+        <button onclick="changeLanguage('en')" class="lang-btn px-2 py-1 text-xs bg-gray-800 border border-gray-700 text-gray-400 hover:bg-gray-700 transition-all">EN</button>
+    </div>
+
+    <!-- 扫描线 -->
     <div class="scanline"></div>
 
-    <!-- UI Header -->
-    <div class="w-full max-w-md flex justify-between items-end mb-6">
-        <div>
-            <h1 class="text-2xl font-black tracking-tighter italic text-green-400">MATRIX SPIRE <span class="text-xs not-italic font-normal opacity-50">v0.05</span></h1>
-            <div class="flex items-center gap-2 mt-1">
-                <div class="w-32 h-2 bg-gray-900 border border-gray-800 rounded-full overflow-hidden">
-                    <div id="hp-bar" class="h-full bg-red-500 transition-all duration-500" style="width: 100%"></div>
+    <!-- 主游戏布局 -->
+    <div class="game-shell">
+        <!-- 敌人区域 -->
+        <div class="enemies-area">
+            <div class="enemies-row" id="enemies-row">
+                <div class="enemy-unit">
+                    <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:100%"></div></div>
+                    <div class="enemy-cube"></div>
+                    <span class="enemy-label">E-01</span>
                 </div>
-                <span id="hp-text" class="text-[10px] text-red-400 font-bold">100/100</span>
+                <div class="enemy-unit">
+                    <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:100%"></div></div>
+                    <div class="enemy-cube"></div>
+                    <span class="enemy-label">E-02</span>
+                </div>
+                <div class="enemy-unit">
+                    <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:100%"></div></div>
+                    <div class="enemy-cube"></div>
+                    <span class="enemy-label">E-03</span>
+                </div>
+                <div class="enemy-unit">
+                    <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:100%"></div></div>
+                    <div class="enemy-cube"></div>
+                    <span class="enemy-label">E-04</span>
+                </div>
+                <div class="enemy-unit">
+                    <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:100%"></div></div>
+                    <div class="enemy-cube"></div>
+                    <span class="enemy-label">E-05</span>
+                </div>
             </div>
         </div>
-        <div class="text-right">
-            <div class="text-[10px] uppercase text-gray-500 font-bold tracking-widest">Protocol Floor</div>
-            <div id="floor-text" class="text-xl font-bold">01</div>
-        </div>
-    </div>
 
-    <!-- Enemy Area -->
-    <div id="enemy-panel" class="w-full max-w-md bg-gray-900/50 border border-gray-800 p-4 mb-6 rounded-lg backdrop-blur-sm flex items-center gap-4 relative">
-        <div class="w-16 h-16 flex items-center justify-center bg-gray-800 rounded border border-gray-700">
-            <i id="enemy-icon" class="fa-solid fa-microchip text-3xl text-green-400 animate-pulse"></i>
-        </div>
-        <div class="flex-1">
-            <div class="flex justify-between items-center mb-1">
-                <span id="enemy-name" class="text-xs font-bold text-gray-400 uppercase tracking-tighter">System Firewall</span>
-                <span id="enemy-intent" class="text-[10px] bg-red-900/30 text-red-400 px-2 border border-red-800/50 rounded italic">Next: 12dmg (T-3)</span>
+        <!-- HP 区域 -->
+        <div class="hp-area">
+            <div class="bar-label">HP</div>
+            <div class="trapezoid-bar" id="hpBar">
+                <svg class="trapezoid-border" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <polygon points="18,0 82,0 100,100 0,100" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+                </svg>
+                <div class="segment filled-bright"></div>
+                <div class="segment filled-bright"></div>
+                <div class="segment filled-bright"></div>
+                <div class="segment filled-bright"></div>
+                <div class="segment filled-bright"></div>
+                <div class="segment filled"></div>
+                <div class="segment filled"></div>
+                <div class="segment"></div>
             </div>
-            <div class="w-full h-1.5 bg-black rounded-full overflow-hidden">
-                <div id="enemy-hp-bar" class="h-full bg-green-500 transition-all duration-300" style="width: 100%"></div>
+        </div>
+
+        <!-- 游戏板区域 -->
+        <div class="board-area">
+            <div class="board-wrapper">
+                <div id="grid-container" class="grid grid-cols-4 grid-rows-4 gap-2 p-2 rounded-lg relative">
+                    <!-- 背景格子 -->
+                    <script>
+                        for(let i=0; i<16; i++) document.write('<div class="bg-black/40 rounded shadow-inner"></div>');
+                    </script>
+                    <!-- 动态方块容器 -->
+                    <div id="tile-layer" class="absolute inset-0 p-2 pointer-events-none"></div>
+                </div>
             </div>
-            <div id="enemy-hp-text" class="text-right text-[9px] mt-1 text-green-400 font-bold italic">Integrity: 40/40</div>
+        </div>
+
+        <!-- 护盾区域 -->
+        <div class="shield-area">
+            <div class="bar-label">SHIELD</div>
+            <div class="trapezoid-bar" id="shieldBar">
+                <svg class="trapezoid-border" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <polygon points="0,0 100,0 82,100 18,100" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+                </svg>
+                <div class="segment filled-bright"></div>
+                <div class="segment filled-bright"></div>
+                <div class="segment filled-bright"></div>
+                <div class="segment filled"></div>
+                <div class="segment filled"></div>
+                <div class="segment"></div>
+                <div class="segment"></div>
+                <div class="segment"></div>
+            </div>
+        </div>
+
+        <!-- 技能区域 -->
+        <div class="skills-area">
+            <div class="skills-label">SKILLS</div>
+            <div class="skills-row">
+                <div class="skill-box" onclick="useSkill('heal')" id="skill-1">
+                    <div class="skill-face front"></div>
+                    <div class="skill-face back"></div>
+                    <div class="skill-face top"></div>
+                    <div class="skill-face bottom"></div>
+                    <div class="skill-face left"></div>
+                    <div class="skill-face right"></div>
+                    <div class="skill-content">
+                        <span>[1] REPAIR</span>
+                        <i class="fa-solid fa-wrench text-blue-400"></i>
+                    </div>
+                </div>
+                <div class="skill-box" onclick="useSkill('atk')" id="skill-2">
+                    <div class="skill-face front"></div>
+                    <div class="skill-face back"></div>
+                    <div class="skill-face top"></div>
+                    <div class="skill-face bottom"></div>
+                    <div class="skill-face left"></div>
+                    <div class="skill-face right"></div>
+                    <div class="skill-content">
+                        <span>[2] BURST</span>
+                        <i class="fa-solid fa-bolt-lightning text-yellow-400"></i>
+                    </div>
+                </div>
+                <div class="skill-box" onclick="useSkill('def')" id="skill-3">
+                    <div class="skill-face front"></div>
+                    <div class="skill-face back"></div>
+                    <div class="skill-face top"></div>
+                    <div class="skill-face bottom"></div>
+                    <div class="skill-face left"></div>
+                    <div class="skill-face right"></div>
+                    <div class="skill-content">
+                        <span>[3] SHIELD</span>
+                        <i class="fa-solid fa-shield-halved text-purple-400"></i>
+                    </div>
+                </div>
+                <div class="skill-box" onclick="useSkill('special')" id="skill-4" style="opacity: 0.4;">
+                    <div class="skill-face front"></div>
+                    <div class="skill-face back"></div>
+                    <div class="skill-face top"></div>
+                    <div class="skill-face bottom"></div>
+                    <div class="skill-face left"></div>
+                    <div class="skill-face right"></div>
+                    <div class="skill-content">
+                        <span>[4] SPECIAL</span>
+                        <i class="fa-solid fa-star text-green-400"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 道具栏 -->
+            <div class="w-full max-w-md mt-6 px-4">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-[10px] font-bold text-blue-500 uppercase italic">Cyber Tools</span>
+                </div>
+                <div class="flex gap-3" id="inventory">
+                    <div class="item-slot" onclick="useItem(0)" id="item-0">
+                        <div class="item-icon"><i class="fa-solid fa-ban text-gray-600"></i></div>
+                        <div class="item-count">0</div>
+                    </div>
+                    <div class="item-slot" onclick="useItem(1)" id="item-1">
+                        <div class="item-icon"><i class="fa-solid fa-ban text-gray-600"></i></div>
+                        <div class="item-count">0</div>
+                    </div>
+                    <div class="item-slot" onclick="useItem(2)" id="item-2">
+                        <div class="item-icon"><i class="fa-solid fa-ban text-gray-600"></i></div>
+                        <div class="item-count">0</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 连击条 -->
+            <div class="w-full max-w-md mt-4 px-4">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-[10px] font-bold text-fuchsia-500 uppercase italic">Combo Override</span>
+                    <span id="combo-pct" class="text-[10px] text-fuchsia-400">0%</span>
+                </div>
+                <div class="w-full h-3 bg-gray-900 border border-gray-800 rounded overflow-hidden">
+                    <div id="combo-bar" class="combo-bar-fill h-full bg-fuchsia-600 shadow-[0_0_10px_#ff00ff]" style="width: 0%"></div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Grid Stage -->
-    <div class="stage-container">
-        <div id="grid-container" class="grid grid-cols-4 grid-rows-4 gap-2 p-2 rounded-lg border-2 border-gray-800 relative w-80 h-80">
-            <!-- Background Cells -->
-            <script>
-                for(let i=0; i<16; i++) document.write('<div class="bg-black/40 rounded shadow-inner"></div>');
-            </script>
-            <!-- Dynamic Tiles Container -->
-            <div id="tile-layer" class="absolute inset-0 p-2 pointer-events-none"></div>
-        </div>
-    </div>
-
-    <!-- Combo & Skills -->
-    <div class="w-full max-w-md mt-8">
-        <div class="flex justify-between items-center mb-2">
-            <span class="text-[10px] font-bold text-fuchsia-500 uppercase italic">Combo Override</span>
-            <span id="combo-pct" class="text-[10px] text-fuchsia-400">0%</span>
-        </div>
-        <div class="w-full h-3 bg-gray-900 border border-gray-800 rounded overflow-hidden">
-            <div id="combo-bar" class="combo-bar-fill h-full bg-fuchsia-600 shadow-[0_0_10px_#ff00ff]" style="width: 0%"></div>
-        </div>
-        
-        <div class="grid grid-cols-3 gap-2 mt-4">
-            <button onclick="useSkill('heal')" class="skill-btn bg-gray-900 border border-gray-800 p-2 rounded flex flex-col items-center opacity-40 transition-all" id="skill-1">
-                <span class="text-[8px] text-gray-500 font-bold mb-1">[1] REPAIR</span>
-                <i class="fa-solid fa-wrench text-blue-400"></i>
-            </button>
-            <button onclick="useSkill('atk')" class="skill-btn bg-gray-900 border border-gray-800 p-2 rounded flex flex-col items-center opacity-40 transition-all" id="skill-2">
-                <span class="text-[8px] text-gray-500 font-bold mb-1">[2] BURST</span>
-                <i class="fa-solid fa-bolt-lightning text-yellow-400"></i>
-            </button>
-            <button onclick="useSkill('def')" class="skill-btn bg-gray-900 border border-gray-800 p-2 rounded flex flex-col items-center opacity-40 transition-all" id="skill-3">
-                <span class="text-[8px] text-gray-500 font-bold mb-1">[3] SHIELD</span>
-                <i class="fa-solid fa-shield-halved text-purple-400"></i>
-            </button>
-        </div>
-    </div>
-
-    <!-- Game Over Overlay -->
+    <!-- 游戏结束界面 -->
     <div id="game-over" class="fixed inset-0 bg-black/90 backdrop-blur-md z-[100] flex flex-col items-center justify-center hidden">
         <h2 class="text-4xl font-black text-red-600 mb-2 italic tracking-tighter">CONNECTION LOST</h2>
         <p class="text-gray-500 text-xs mb-8 tracking-widest uppercase">The grid has reclaimed your data</p>
-        <button onclick="location.reload()" class="px-8 py-3 bg-red-600 text-black font-bold text-sm tracking-widest hover:bg-white transition-all">REBOOT SYSTEM</button>
+        <div class="flex gap-4">
+            <button onclick="location.reload()" class="px-6 py-3 bg-red-600 text-black font-bold text-sm tracking-widest hover:bg-white transition-all">REBOOT SYSTEM</button>
+            <button onclick="loadGame(); document.getElementById('game-over').classList.add('hidden'); gameState = 'PLAY';" class="px-6 py-3 bg-blue-600 text-black font-bold text-sm tracking-widest hover:bg-white transition-all">LOAD SAVE</button>
+            <button onclick="clearSave(); location.reload();" class="px-6 py-3 bg-gray-600 text-black font-bold text-sm tracking-widest hover:bg-white transition-all">NEW GAME</button>
+        </div>
     </div>
 
     <script>
         const GRID_SIZE = 4;
         const TILE_GAP = 8; // Tailwind gap-2 is 8px
-        const TILE_SIZE = 68; // Based on grid container size and gap
+
+        // 动态计算方块大小，适应响应式布局
+        function getTileSize() {
+            const grid = document.getElementById('grid-container');
+            if (!grid) return 68;
+            const rect = grid.getBoundingClientRect();
+            return (rect.width - (GRID_SIZE + 1) * TILE_GAP) / GRID_SIZE;
+        }
 
         let board = Array(16).fill(null);
         let playerHp = 100;
+        let shield = 50;
         let combo = 0;
         let floor = 1;
         let enemy = null;
         let gameState = 'PLAY';
         let turn = 0;
+        
+        // 道具系统
+        let inventory = [
+            { type: null, count: 0 },
+            { type: null, count: 0 },
+            { type: null, count: 0 }
+        ];
+        
+        const items = {
+            powerUp: {
+                name: "Power Up",
+                icon: "fa-bolt",
+                color: "text-yellow-400",
+                effect: function() {
+                    // 增强下一次合并的伤害
+                    return {
+                        type: 'damageBoost',
+                        value: 2,
+                        duration: 3
+                    };
+                }
+            },
+            freeze: {
+                name: "Freeze",
+                icon: "fa-snowflake",
+                color: "text-blue-400",
+                effect: function() {
+                    // 冻结敌人一回合
+                    enemy.timer += 1;
+                    createFloatingText("FREEZE", 1.5, -0.5, '#3b82f6');
+                    return null;
+                }
+            },
+            bomb: {
+                name: "Bomb",
+                icon: "fa-bomb",
+                color: "text-red-400",
+                effect: function() {
+                    // 随机消除一些方块并造成伤害
+                    let removed = 0;
+                    const tilesToRemove = [];
+                    
+                    board.forEach((tile, index) => {
+                        if (tile && Math.random() < 0.3) {
+                            tilesToRemove.push(index);
+                        }
+                    });
+                    
+                    tilesToRemove.forEach(index => {
+                        const tile = board[index];
+                        if (tile) {
+                            removed += tile.value;
+                            tile.element.remove();
+                            board[index] = null;
+                        }
+                    });
+                    
+                    if (removed > 0) {
+                        enemy.hp -= removed * 2;
+                        createFloatingText(`- ${removed * 2}`, 2, 1, '#ef4444');
+                        if (enemy.hp <= 0) {
+                            enemy.hp = 0;
+                            defeatEnemy();
+                        }
+                    }
+                    
+                    return null;
+                }
+            }
+        };
 
         const enemies = [
-            { name: "Node Guard", hp: 40, dmg: 6, cd: 3, icon: "fa-shield-virus" },
-            { name: "System Firewall", hp: 80, dmg: 9, cd: 3, icon: "fa-microchip" },
-            { name: "Kernel Worm", hp: 150, dmg: 11, cd: 2, icon: "fa-bug" },
-            { name: "Matrix Core", hp: 500, dmg: 22, cd: 4, icon: "fa-atom" }
+            { name: "Node Guard", hp: 40, dmg: 6, cd: 3, icon: "fa-shield-virus", ability: null },
+            { name: "System Firewall", hp: 80, dmg: 9, cd: 3, icon: "fa-microchip", ability: "shield" },
+            { name: "Kernel Worm", hp: 150, dmg: 11, cd: 2, icon: "fa-bug", ability: "poison" },
+            { name: "Matrix Core", hp: 500, dmg: 22, cd: 4, icon: "fa-atom", ability: "laser" },
+            { name: "Data Phantom", hp: 200, dmg: 15, cd: 2, icon: "fa-ghost", ability: "phase" },
+            { name: "Quantum Virus", hp: 250, dmg: 18, cd: 3, icon: "fa-virus", ability: "duplicate" },
+            { name: "Cyber Dragon", hp: 800, dmg: 30, cd: 5, icon: "fa-dragon", ability: "breath" },
+            { name: "Omega AI", hp: 1200, dmg: 40, cd: 4, icon: "fa-brain", ability: "omniscience" }
         ];
 
         function init() {
-            spawnEnemy();
-            addTile();
-            addTile();
+            // 初始化音效
+            initAudio();
+            
+            // 尝试加载存档
+            if (!loadGame()) {
+                // 如果没有存档，初始化新游戏
+                spawnEnemy();
+                addTile();
+                addTile();
+            }
             updateUI();
+            updateInventoryUI();
+            updateLanguageUI(); // 初始化语言界面
+            // 监听窗口大小变化，使用节流函数优化性能
+            window.addEventListener('resize', throttle(updateTileSizes, 100));
+            // 监听游戏状态变化，自动保存
+            setInterval(saveGame, 30000); // 每30秒自动保存
         }
 
         function spawnEnemy() {
@@ -246,8 +968,11 @@
         }
 
         function createTileElement(idx, val) {
+            const tileSize = getTileSize();
             const el = document.createElement('div');
-            el.className = 'tile w-[68px] h-[68px] p-1';
+            el.className = 'tile p-1';
+            el.style.width = `${tileSize}px`;
+            el.style.height = `${tileSize}px`;
             updateTilePosition(el, idx);
             
             const inner = document.createElement('div');
@@ -261,10 +986,22 @@
         }
 
         function updateTilePosition(el, idx) {
+            const tileSize = getTileSize();
             const x = idx % 4;
             const y = Math.floor(idx / 4);
-            // 75 is roughly (68px size + 8px gap) - 1px for centering
-            el.style.transform = `translate3d(${x * 76}px, ${y * 76}px, 0)`;
+            const totalSize = tileSize + TILE_GAP;
+            el.style.transform = `translate3d(${x * totalSize}px, ${y * totalSize}px, 0)`;
+        }
+
+        function updateTileSizes() {
+            const tileSize = getTileSize();
+            board.forEach(tile => {
+                if (tile) {
+                    tile.element.style.width = `${tileSize}px`;
+                    tile.element.style.height = `${tileSize}px`;
+                    updateTilePosition(tile.element, tile.idx);
+                }
+            });
         }
 
         function applyTileStyle(el, val) {
@@ -287,6 +1024,7 @@
         async function move(dir) {
             if (gameState !== 'PLAY') return;
             let moved = false;
+            let merged = false;
             
             // 0: left, 1: up, 2: right, 3: down
             const vectors = [{x:-1, y:0}, {x:0, y:-1}, {x:1, y:0}, {x:0, y:1}];
@@ -299,6 +1037,7 @@
             };
 
             const mergedIds = new Set();
+            const tilesToUpdate = [];
 
             traversals.y.forEach(y => {
                 traversals.x.forEach(x => {
@@ -326,6 +1065,7 @@
                             currX = nx;
                             currY = ny;
                             moved = true;
+                            tilesToUpdate.push({ tile, newIdx: nextPosIdx });
                         } else if (target.value === tile.value && !mergedIds.has(target.id) && !mergedIds.has(tile.id)) {
                             // 合并
                             const newVal = tile.value * 2;
@@ -339,43 +1079,63 @@
                             mergedIds.add(target.id);
                             
                             // 延迟更新内容
-                            setTimeout(() => {
+                            requestAnimationFrame(() => {
                                 target.element.querySelector('span').innerText = newVal;
                                 target.element.querySelector('.tile-inner').classList.add('merge-anim');
                                 applyTileStyle(target.element.querySelector('.tile-inner'), newVal);
                                 tile.element.remove();
-                            }, 100);
+                            });
 
                             board[idx] = null;
                             board[nextIdx] = null; // 防止多重移动残留
                             
                             triggerBattleEffect(newVal, nx, ny);
                             moved = true;
+                            merged = true;
                             break;
                         } else {
                             break;
                         }
                     }
-                    if (nextIdx !== idx) {
-                        updateTilePosition(tile.element, nextIdx);
-                    }
                 });
             });
 
+            // 批量更新方块位置
+            tilesToUpdate.forEach(({ tile, newIdx }) => {
+                updateTilePosition(tile.element, newIdx);
+            });
+
             if (moved) {
+                // 播放移动音效
+                playSound('move');
+                if (merged) {
+                    // 播放合并音效
+                    playSound('merge');
+                }
+                
                 gameState = 'ANIM';
-                setTimeout(() => {
-                    addTile();
-                    turnEnd();
-                    gameState = 'PLAY';
-                    if (!canMove()) checkGameOver();
-                }, 200);
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        addTile();
+                        turnEnd();
+                        gameState = 'PLAY';
+                        if (!canMove()) checkGameOver();
+                    }, 100);
+                });
             }
         }
 
         function triggerBattleEffect(val, x, y) {
             // 基础合并伤害
-            const dmg = val;
+            let dmg = val;
+            
+            // 处理敌人相位移动能力
+            if (enemy.phaseShift) {
+                dmg = Math.floor(dmg * 0.5); // 相位移动时伤害减半
+                createFloatingText("PHASE REDUCTION", x, y, '#8b5cf6');
+                enemy.phaseShift = false;
+            }
+            
             enemy.hp -= dmg;
             createFloatingText(`-${dmg}`, x, y, '#ef4444');
             
@@ -395,11 +1155,29 @@
             enemy.timer--;
             
             if (enemy.timer <= 0) {
-                const dmg = enemy.dmg;
-                playerHp -= dmg;
+                let dmg = enemy.dmg;
+                // 触发敌人技能
+                if (enemy.ability) {
+                    triggerEnemyAbility(enemy.ability);
+                }
+                // 护盾吸收伤害
+                if (shield > 0) {
+                    const shieldAbsorb = Math.min(shield, dmg);
+                    shield -= shieldAbsorb;
+                    dmg -= shieldAbsorb;
+                    if (shieldAbsorb > 0) {
+                        createFloatingText(`- ${shieldAbsorb} SHIELD`, 1.5, -1, '#6366f1');
+                    }
+                }
+                // 剩余伤害
+                if (dmg > 0) {
+                    playerHp -= dmg;
+                    createFloatingText(`-${dmg}HP`, 1.5, -1, '#ef4444');
+                    shakeScreen();
+                    // 播放玩家被攻击音效
+                    playSound('playerHit');
+                }
                 enemy.timer = enemy.cd;
-                createFloatingText(`-${dmg}HP`, 1.5, -1, '#ef4444');
-                shakeScreen();
             }
 
             if (playerHp <= 0) {
@@ -409,24 +1187,260 @@
             updateUI();
         }
 
+        // 触发敌人技能
+        function triggerEnemyAbility(ability) {
+            switch(ability) {
+                case 'shield':
+                    // 系统防火墙：增加临时护盾
+                    enemy.hp = Math.min(enemy.maxHp, enemy.hp + 20);
+                    createFloatingText("+20 SHIELD", 2, 0, '#3b82f6');
+                    break;
+                case 'poison':
+                    // 内核蠕虫：持续伤害
+                    playerHp = Math.max(0, playerHp - 5);
+                    createFloatingText("-5 POISON", 1.5, -1, '#10b981');
+                    break;
+                case 'laser':
+                    // 矩阵核心：穿透伤害，忽略护盾
+                    playerHp = Math.max(0, playerHp - 10);
+                    createFloatingText("-10 LASER", 1.5, -1, '#f59e0b');
+                    break;
+                case 'phase':
+                    // 数据幽灵：闪避下次合并伤害
+                    createFloatingText("PHASE SHIFT", 2, 0, '#8b5cf6');
+                    enemy.phaseShift = true;
+                    break;
+                case 'duplicate':
+                    // 量子病毒：复制一个方块
+                    const emptyIndices = board.map((v, i) => v === null ? i : -1).filter(i => i !== -1);
+                    if (emptyIndices.length > 0) {
+                        const idx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+                        const val = Math.random() < 0.9 ? 2 : 4;
+                        const tile = {
+                            id: Date.now() + Math.random(),
+                            value: val,
+                            idx: idx,
+                            type: 'normal',
+                            element: createTileElement(idx, val)
+                        };
+                        board[idx] = tile;
+                        createFloatingText("DUPLICATE", 2, 0, '#ec4899');
+                    }
+                    break;
+                case 'breath':
+                    // 赛博龙：范围伤害
+                    playerHp = Math.max(0, playerHp - 15);
+                    shield = Math.max(0, shield - 10);
+                    createFloatingText("-15 BREATH", 1.5, -1, '#ef4444');
+                    if (shield < 50) {
+                        createFloatingText("-10 SHIELD", 1.5, -0.5, '#6366f1');
+                    }
+                    break;
+                case 'omniscience':
+                    // 欧米茄AI：预测移动，减少玩家连击
+                    combo = Math.max(0, combo - 20);
+                    createFloatingText("-20 COMBO", 1.5, -1, '#f59e0b');
+                    break;
+            }
+        }
+
         function defeatEnemy() {
+            // 播放升级音效
+            playSound('levelUp');
+            
             floor++;
             playerHp = Math.min(100, playerHp + 20); // 击败敌人回复
+            shield = Math.min(50, shield + 10); // 击败敌人回复护盾
             spawnEnemy();
+            // 击败敌人有几率获得道具
+            if (Math.random() < 0.7) {
+                generateItem();
+            }
             updateUI();
         }
 
-        function updateUI() {
-            document.getElementById('hp-bar').style.width = playerHp + '%';
-            document.getElementById('hp-text').innerText = `${playerHp}/100`;
-            document.getElementById('floor-text').innerText = floor.toString().padStart(2, '0');
+        // 生成道具
+        function generateItem() {
+            // 播放道具获得音效
+            playSound('item');
             
-            const epct = (enemy.hp / enemy.maxHp) * 100;
-            document.getElementById('enemy-hp-bar').style.width = epct + '%';
-            document.getElementById('enemy-hp-text').innerText = `Integrity: ${enemy.hp}/${enemy.maxHp}`;
-            document.getElementById('enemy-name').innerText = enemy.name;
-            document.getElementById('enemy-icon').className = `fa-solid ${enemy.icon} text-3xl text-green-400 animate-pulse`;
-            document.getElementById('enemy-intent').innerText = `Next: ${enemy.dmg}dmg (T-${enemy.timer})`;
+            const itemTypes = Object.keys(items);
+            const randomItem = itemTypes[Math.floor(Math.random() * itemTypes.length)];
+            
+            // 找到空的道具槽
+            for (let i = 0; i < inventory.length; i++) {
+                if (inventory[i].type === null) {
+                    inventory[i].type = randomItem;
+                    inventory[i].count = 1;
+                    updateInventoryUI();
+                    return;
+                } else if (inventory[i].type === randomItem) {
+                    // 如果已有同类型道具，增加数量
+                    inventory[i].count++;
+                    updateInventoryUI();
+                    return;
+                }
+            }
+        }
+
+        // 使用道具
+        function useItem(slotIndex) {
+            if (gameState !== 'PLAY') return;
+            
+            const item = inventory[slotIndex];
+            if (!item.type) return;
+            
+            const itemData = items[item.type];
+            if (itemData) {
+                itemData.effect();
+                item.count--;
+                
+                if (item.count <= 0) {
+                    item.type = null;
+                }
+                
+                updateInventoryUI();
+            }
+        }
+
+        // 更新道具栏 UI
+        function updateInventoryUI() {
+            inventory.forEach((item, index) => {
+                const slot = document.getElementById(`item-${index}`);
+                const icon = slot.querySelector('.item-icon i');
+                const count = slot.querySelector('.item-count');
+                
+                if (item.type) {
+                    const itemData = items[item.type];
+                    icon.className = `fa-solid ${itemData.icon} ${itemData.color}`;
+                    count.innerText = item.count;
+                    slot.classList.add('has-item');
+                } else {
+                    icon.className = 'fa-solid fa-ban text-gray-600';
+                    count.innerText = '0';
+                    slot.classList.remove('has-item');
+                }
+            });
+        }
+
+        // 保存游戏
+        function saveGame() {
+            const gameState = {
+                board: board.map(tile => tile ? { value: tile.value, idx: tile.idx } : null),
+                playerHp,
+                shield,
+                combo,
+                floor,
+                enemy,
+                inventory,
+                turn
+            };
+            
+            try {
+                localStorage.setItem('matrixSpireSave', JSON.stringify(gameState));
+                console.log('Game saved successfully');
+            } catch (error) {
+                console.error('Failed to save game:', error);
+            }
+        }
+
+        // 加载游戏
+        function loadGame() {
+            try {
+                const savedState = localStorage.getItem('matrixSpireSave');
+                if (savedState) {
+                    const gameState = JSON.parse(savedState);
+                    
+                    // 恢复游戏状态
+                    playerHp = gameState.playerHp;
+                    shield = gameState.shield;
+                    combo = gameState.combo;
+                    floor = gameState.floor;
+                    enemy = gameState.enemy;
+                    inventory = gameState.inventory;
+                    turn = gameState.turn;
+                    
+                    // 清空当前游戏板
+                    board.forEach(tile => {
+                        if (tile) {
+                            tile.element.remove();
+                        }
+                    });
+                    
+                    // 重建游戏板
+                    board = Array(16).fill(null);
+                    gameState.board.forEach((tileData, index) => {
+                        if (tileData) {
+                            const tile = {
+                                id: Date.now() + Math.random(),
+                                value: tileData.value,
+                                idx: tileData.idx,
+                                type: 'normal',
+                                element: createTileElement(tileData.idx, tileData.value)
+                            };
+                            board[tileData.idx] = tile;
+                        }
+                    });
+                    
+                    updateUI();
+                    updateInventoryUI();
+                    console.log('Game loaded successfully');
+                    return true;
+                }
+            } catch (error) {
+                console.error('Failed to load game:', error);
+            }
+            return false;
+        }
+
+        // 清除存档
+        function clearSave() {
+            try {
+                localStorage.removeItem('matrixSpireSave');
+                console.log('Save cleared');
+            } catch (error) {
+                console.error('Failed to clear save:', error);
+            }
+        }
+
+        function updateUI() {
+            // 更新 HP 条
+            const hpSegments = document.querySelectorAll('#hpBar .segment');
+            const hpPercentage = playerHp / 100;
+            hpSegments.forEach((segment, index) => {
+                const segmentPercentage = (index + 1) / hpSegments.length;
+                if (segmentPercentage <= hpPercentage) {
+                    segment.className = 'segment filled-bright';
+                } else if (segmentPercentage <= hpPercentage + 0.1) {
+                    segment.className = 'segment filled';
+                } else {
+                    segment.className = 'segment';
+                }
+            });
+
+            // 更新护盾条
+            const shieldSegments = document.querySelectorAll('#shieldBar .segment');
+            const shieldPercentage = shield / 50;
+            shieldSegments.forEach((segment, index) => {
+                const segmentPercentage = (index + 1) / shieldSegments.length;
+                if (segmentPercentage <= shieldPercentage) {
+                    segment.className = 'segment filled-bright';
+                } else if (segmentPercentage <= shieldPercentage + 0.1) {
+                    segment.className = 'segment filled';
+                } else {
+                    segment.className = 'segment';
+                }
+            });
+
+            // 更新敌人区域
+            const enemyUnits = document.querySelectorAll('.enemy-unit');
+            enemyUnits.forEach((unit, index) => {
+                const hpBar = unit.querySelector('.enemy-hp-fill');
+                if (index === 2) { // 中间敌人
+                    const epct = (enemy.hp / enemy.maxHp) * 100;
+                    hpBar.style.width = epct + '%';
+                }
+            });
 
             document.getElementById('combo-bar').style.width = combo + '%';
             document.getElementById('combo-pct').innerText = Math.floor(combo) + '%';
@@ -435,10 +1449,14 @@
             document.getElementById('skill-1').style.opacity = combo >= 30 ? '1' : '0.4';
             document.getElementById('skill-2').style.opacity = combo >= 60 ? '1' : '0.4';
             document.getElementById('skill-3').style.opacity = combo >= 90 ? '1' : '0.4';
+            document.getElementById('skill-4').style.opacity = combo >= 100 ? '1' : '0.4';
         }
 
         function useSkill(type) {
             if (gameState !== 'PLAY') return;
+            
+            // 播放技能音效
+            playSound('skill');
             
             if (type === 'heal' && combo >= 30) {
                 playerHp = Math.min(100, playerHp + 30);
@@ -449,30 +1467,296 @@
                 enemy.hp -= dmg;
                 combo -= 60;
                 createFloatingText("-100!!", 1.5, -0.5, '#f59e0b');
+                playSound('enemyHit');
                 if (enemy.hp <= 0) defeatEnemy();
             } else if (type === 'def' && combo >= 90) {
-                enemy.timer += 3;
+                shield = Math.min(50, shield + 25);
                 combo -= 90;
-                createFloatingText("DELAY+3", 1.5, -0.5, '#a855f7');
+                createFloatingText("+25 SHIELD", 1.5, -0.5, '#6366f1');
+            } else if (type === 'special' && combo >= 100) {
+                // 特殊技能：清除所有敌人CD并造成伤害
+                enemy.timer = enemy.cd;
+                const dmg = 150;
+                enemy.hp -= dmg;
+                combo = 0;
+                createFloatingText("-150!!", 1.5, -0.5, '#10b981');
+                playSound('enemyHit');
+                if (enemy.hp <= 0) defeatEnemy();
             }
             updateUI();
         }
 
         function createFloatingText(txt, x, y, color) {
+            const tileSize = getTileSize();
+            const totalSize = tileSize + TILE_GAP;
             const el = document.createElement('div');
             el.className = 'floating-text';
-            el.style.left = (x * 76 + 40) + 'px';
-            el.style.top = (y * 76 + 20) + 'px';
+            el.style.left = (x * totalSize + tileSize / 2) + 'px';
+            el.style.top = (y * totalSize + tileSize / 4) + 'px';
             el.style.color = color;
             el.innerText = txt;
             document.getElementById('grid-container').appendChild(el);
-            setTimeout(() => el.remove(), 800);
+            
+            // 使用 requestAnimationFrame 替代 setTimeout
+            let startTime = null;
+            const duration = 800;
+            
+            function animate(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const progress = timestamp - startTime;
+                
+                if (progress >= duration) {
+                    el.remove();
+                    return;
+                }
+                
+                requestAnimationFrame(animate);
+            }
+            
+            requestAnimationFrame(animate);
         }
 
         function shakeScreen() {
             const grid = document.getElementById('grid-container');
             grid.style.animation = 'shake 0.2s linear';
-            setTimeout(() => grid.style.animation = '', 200);
+            
+            // 使用 requestAnimationFrame 替代 setTimeout
+            requestAnimationFrame(() => {
+                setTimeout(() => {
+                    grid.style.animation = '';
+                }, 200);
+            });
+        }
+
+        // 节流函数，优化窗口大小变化事件
+        function throttle(func, delay) {
+            let timeoutId;
+            return function(...args) {
+                if (!timeoutId) {
+                    timeoutId = setTimeout(() => {
+                        func.apply(this, args);
+                        timeoutId = null;
+                    }, delay);
+                }
+            };
+        }
+
+        // 兼容性处理
+        (function() {
+            // 为不支持 requestAnimationFrame 的浏览器提供 polyfill
+            if (!window.requestAnimationFrame) {
+                window.requestAnimationFrame = function(callback) {
+                    return setTimeout(callback, 16);
+                };
+            }
+            
+            // 为不支持 localStorage 的浏览器提供空实现
+            if (!window.localStorage) {
+                window.localStorage = {
+                    getItem: function() { return null; },
+                    setItem: function() {},
+                    removeItem: function() {}
+                };
+            }
+            
+            // 为不支持 Audio 对象的浏览器提供空实现
+            if (typeof Audio === 'undefined') {
+                window.Audio = function() {
+                    return {
+                        play: function() {},
+                        pause: function() {},
+                        load: function() {},
+                        set volume() {},
+                        set loop() {}
+                    };
+                };
+            }
+        })();
+
+        // 多语言支持
+        const languages = {
+            zh: {
+                title: "M A T R I X &nbsp; S P I R E",
+                hp: "生命值",
+                shield: "护盾",
+                skills: "技能",
+                cyberTools: "赛博工具",
+                comboOverride: "连击覆盖",
+                repair: "[1] 修复",
+                burst: "[2] 爆发",
+                shieldSkill: "[3] 护盾",
+                special: "[4] 特殊",
+                connectionLost: "连接中断",
+                gridReclaimed: "网格已回收你的数据",
+                rebootSystem: "重启系统",
+                loadSave: "加载存档",
+                newGame: "新游戏",
+                sysRogue: "SYS://ROGUE",
+                wire: "WIRE",
+                frame: "FRAME",
+                enemies: {
+                    "Node Guard": "节点守卫",
+                    "System Firewall": "系统防火墙",
+                    "Kernel Worm": "内核蠕虫",
+                    "Matrix Core": "矩阵核心",
+                    "Data Phantom": "数据幽灵",
+                    "Quantum Virus": "量子病毒",
+                    "Cyber Dragon": "赛博龙",
+                    "Omega AI": "欧米茄AI"
+                },
+                items: {
+                    powerUp: "能量提升",
+                    freeze: "冻结",
+                    bomb: "炸弹"
+                },
+                effects: {
+                    freeze: "冻结",
+                    phaseShift: "相位移动",
+                    duplicate: "复制",
+                    breath: "龙息",
+                    omniscience: "全知"
+                }
+            },
+            en: {
+                title: "M A T R I X &nbsp; S P I R E",
+                hp: "HP",
+                shield: "SHIELD",
+                skills: "SKILLS",
+                cyberTools: "Cyber Tools",
+                comboOverride: "Combo Override",
+                repair: "[1] REPAIR",
+                burst: "[2] BURST",
+                shieldSkill: "[3] SHIELD",
+                special: "[4] SPECIAL",
+                connectionLost: "CONNECTION LOST",
+                gridReclaimed: "The grid has reclaimed your data",
+                rebootSystem: "REBOOT SYSTEM",
+                loadSave: "LOAD SAVE",
+                newGame: "NEW GAME",
+                sysRogue: "SYS://ROGUE",
+                wire: "WIRE",
+                frame: "FRAME",
+                enemies: {
+                    "Node Guard": "Node Guard",
+                    "System Firewall": "System Firewall",
+                    "Kernel Worm": "Kernel Worm",
+                    "Matrix Core": "Matrix Core",
+                    "Data Phantom": "Data Phantom",
+                    "Quantum Virus": "Quantum Virus",
+                    "Cyber Dragon": "Cyber Dragon",
+                    "Omega AI": "Omega AI"
+                },
+                items: {
+                    powerUp: "Power Up",
+                    freeze: "Freeze",
+                    bomb: "Bomb"
+                },
+                effects: {
+                    freeze: "FREEZE",
+                    phaseShift: "PHASE SHIFT",
+                    duplicate: "DUPLICATE",
+                    breath: "BREATH",
+                    omniscience: "OMNISCIENCE"
+                }
+            }
+        };
+
+        let currentLanguage = 'zh';
+
+        // 音效系统
+        const audio = {
+            move: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-jump-coin-216.mp3'),
+            merge: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-explosion-2759.mp3'),
+            skill: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-power-up-coin-collect-1164.mp3'),
+            enemyHit: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-player-getting-hit-2016.mp3'),
+            playerHit: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-retro-game-notification-212.mp3'),
+            gameOver: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-failure-arcade-alert-notification-240.mp3'),
+            levelUp: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-complete-or-victory-240.mp3'),
+            item: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-collectible-game-item-1170.mp3'),
+            bgm: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-score-216.mp3')
+        };
+
+        // 初始化音效
+        function initAudio() {
+            // 设置音量
+            Object.values(audio).forEach(sound => {
+                if (sound !== audio.bgm) {
+                    sound.volume = 0.5;
+                } else {
+                    sound.volume = 0.2;
+                    sound.loop = true;
+                }
+            });
+            
+            // 预加载音效
+            Object.values(audio).forEach(sound => {
+                sound.load();
+            });
+            
+            // 播放背景音乐
+            audio.bgm.play().catch(e => console.log('BGM autoplay prevented:', e));
+        }
+
+        // 播放音效
+        function playSound(soundName) {
+            if (audio[soundName]) {
+                audio[soundName].currentTime = 0;
+                audio[soundName].play().catch(e => console.log('Sound play prevented:', e));
+            }
+        }
+
+        // 切换语言
+        function changeLanguage(lang) {
+            currentLanguage = lang;
+            updateLanguageUI();
+        }
+
+        // 更新语言界面
+        function updateLanguageUI() {
+            const lang = languages[currentLanguage];
+            
+            // 更新标题
+            document.querySelector('.title-bar').textContent = lang.title;
+            
+            // 更新 HP 和护盾标签
+            document.querySelectorAll('.bar-label')[0].textContent = lang.hp;
+            document.querySelectorAll('.bar-label')[1].textContent = lang.shield;
+            
+            // 更新技能标签
+            document.querySelector('.skills-label').textContent = lang.skills;
+            
+            // 更新道具栏标签
+            document.querySelector('.skills-area .flex.justify-between.items-center.mb-2 span').textContent = lang.cyberTools;
+            
+            // 更新连击条标签
+            document.querySelectorAll('.flex.justify-between.items-center.mb-2 span')[1].textContent = lang.comboOverride;
+            
+            // 更新技能按钮文本
+            document.querySelectorAll('.skill-content span')[0].textContent = lang.repair;
+            document.querySelectorAll('.skill-content span')[1].textContent = lang.burst;
+            document.querySelectorAll('.skill-content span')[2].textContent = lang.shieldSkill;
+            document.querySelectorAll('.skill-content span')[3].textContent = lang.special;
+            
+            // 更新游戏结束界面
+            document.querySelector('#game-over h2').textContent = lang.connectionLost;
+            document.querySelector('#game-over p').textContent = lang.gridReclaimed;
+            document.querySelectorAll('#game-over button')[0].textContent = lang.rebootSystem;
+            document.querySelectorAll('#game-over button')[1].textContent = lang.loadSave;
+            document.querySelectorAll('#game-over button')[2].textContent = lang.newGame;
+            
+            // 更新角落装饰
+            document.querySelectorAll('.corner-mark')[0].textContent = lang.sysRogue;
+            document.querySelectorAll('.corner-mark')[2].textContent = lang.wire;
+            document.querySelectorAll('.corner-mark')[3].textContent = lang.frame;
+            
+            // 更新语言按钮状态
+            document.querySelectorAll('.lang-btn')[0].classList.toggle('active', currentLanguage === 'zh');
+            document.querySelectorAll('.lang-btn')[1].classList.toggle('active', currentLanguage === 'en');
+            
+            // 更新敌人名称
+            if (enemy) {
+                // 这里可以添加敌人名称的更新逻辑
+            }
         }
 
         function canMove() {
@@ -487,7 +1771,18 @@
             return false;
         }
 
+        function checkGameOver() {
+            if (!canMove() && enemy.hp > 0) {
+                gameOverAction();
+            }
+        }
+
         function gameOverAction() {
+            // 播放游戏结束音效
+            playSound('gameOver');
+            // 停止背景音乐
+            audio.bgm.pause();
+            
             gameState = 'OVER';
             document.getElementById('game-over').classList.remove('hidden');
         }
@@ -497,6 +1792,7 @@
                 case '1': useSkill('heal'); break;
                 case '2': useSkill('atk'); break;
                 case '3': useSkill('def'); break;
+                case '4': useSkill('special'); break;
                 case 'ArrowLeft': case 'a': move(0); break;
                 case 'ArrowUp': case 'w': move(1); break;
                 case 'ArrowRight': case 'd': move(2); break;
@@ -504,21 +1800,76 @@
             }
         });
 
-        // Touch support
-        let startX, startY;
+        // 优化移动端触摸体验
+        let startX, startY, touchStartTime;
+        let touchActive = false;
+        
+        // 触摸开始
         document.addEventListener('touchstart', e => {
             startX = e.touches[0].clientX;
             startY = e.touches[0].clientY;
+            touchStartTime = Date.now();
+            touchActive = true;
+            
+            // 触摸反馈：轻微缩放游戏板
+            const grid = document.getElementById('grid-container');
+            grid.style.transform = 'rotateX(55deg) scale(0.98)';
         }, {passive: false});
 
+        // 触摸移动
+        document.addEventListener('touchmove', e => {
+            if (!touchActive) return;
+            
+            const dx = e.touches[0].clientX - startX;
+            const dy = e.touches[0].clientY - startY;
+            const threshold = 15; // 进一步减小阈值
+            
+            // 实时检测滑动方向，提前响应
+            if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    move(dx > 0 ? 2 : 0);
+                } else {
+                    move(dy > 0 ? 3 : 1);
+                }
+                touchActive = false;
+            }
+        }, {passive: false});
+
+        // 触摸结束
         document.addEventListener('touchend', e => {
+            if (!touchActive) return;
+            
+            const endTime = Date.now();
+            const duration = endTime - touchStartTime;
+            // 忽略长按
+            if (duration > 500) {
+                touchActive = false;
+                return;
+            }
+            
             const dx = e.changedTouches[0].clientX - startX;
             const dy = e.changedTouches[0].clientY - startY;
+            const threshold = 15; // 进一步减小阈值
+            
             if (Math.abs(dx) > Math.abs(dy)) {
-                if (Math.abs(dx) > 30) move(dx > 0 ? 2 : 0);
+                if (Math.abs(dx) > threshold) move(dx > 0 ? 2 : 0);
             } else {
-                if (Math.abs(dy) > 30) move(dy > 0 ? 3 : 1);
+                if (Math.abs(dy) > threshold) move(dy > 0 ? 3 : 1);
             }
+            
+            touchActive = false;
+            
+            // 触摸结束反馈：恢复游戏板大小
+            const grid = document.getElementById('grid-container');
+            grid.style.transform = 'rotateX(55deg) scale(1)';
+        });
+
+        // 触摸取消
+        document.addEventListener('touchcancel', e => {
+            touchActive = false;
+            // 恢复游戏板大小
+            const grid = document.getElementById('grid-container');
+            grid.style.transform = 'rotateX(55deg) scale(1)';
         });
 
         init();
@@ -526,11 +1877,11 @@
 
     <style>
         @keyframes shake {
-            0% { transform: rotateX(25deg) translate(0); }
-            25% { transform: rotateX(25deg) translate(5px, 5px); }
-            50% { transform: rotateX(25deg) translate(-5px, -5px); }
-            75% { transform: rotateX(25deg) translate(5px, -5px); }
-            100% { transform: rotateX(25deg) translate(0); }
+            0% { transform: rotateX(55deg) translate(0); }
+            25% { transform: rotateX(55deg) translate(5px, 5px); }
+            50% { transform: rotateX(55deg) translate(-5px, -5px); }
+            75% { transform: rotateX(55deg) translate(5px, -5px); }
+            100% { transform: rotateX(55deg) translate(0); }
         }
     </style>
 </body>
