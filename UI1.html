@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048 ROGUE — UI Layout</title>
+<style>
+/* ========== RESET & BASE ========== */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#1a1a1a;
+  --fg:#ffffff;
+  --muted:#e0e0e0;
+  --dim:rgba(255,255,255,.12);
+  --accent:rgba(255,255,255,.25);
+  --cell-bg:rgba(255,255,255,.06);
+  --grid-line:rgba(255,255,255,.18);
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:'Courier New',Consolas,monospace}
+
+/* ========== MAIN LAYOUT (5-REGION GRID) ========== */
+.game-shell{
+  display:grid;
+  grid-template-columns:15% 1fr 15%;
+  grid-template-rows:auto 1fr auto;
+  grid-template-areas:
+    "enemies  enemies  enemies"
+    "hp       board    shield"
+    "skills   skills   skills";
+  width:100vw;height:100vh;
+  gap:0;
+  position:relative;
+  z-index:1;
+}
+
+/* ========== TOP — ENEMY ARRAY ========== */
+.enemies-area{
+  grid-area:enemies;
+  display:flex;justify-content:center;align-items:flex-end;
+  padding:24px 0 10px;
+  perspective:900px;
+}
+.enemies-row{
+  display:flex;gap:32px;align-items:flex-end;
+  transform:perspective(900px) rotateX(20deg);
+  transform-origin:bottom center;
+}
+.enemy-unit{display:flex;flex-direction:column;align-items:center;gap:5px}
+.enemy-cube{
+  position:relative;
+  width:52px;height:52px;
+  border:1.5px solid var(--muted);
+  background:transparent;
+  transform-style:preserve-3d;
+  transition:transform .3s;
+}
+.enemy-cube::before{
+  content:'';position:absolute;
+  top:-12px;left:6px;
+  width:52px;height:52px;
+  border:1.5px solid rgba(255,255,255,.3);
+  transform:skewX(-10deg);
+  background:rgba(255,255,255,.03);
+}
+.enemy-cube::after{
+  content:'';position:absolute;
+  top:-6px;left:12px;
+  width:52px;height:52px;
+  border:1.5px solid rgba(255,255,255,.18);
+  transform:skewY(-10deg);
+  background:rgba(255,255,255,.02);
+}
+.enemy-hp-bar{
+  width:50px;height:4px;
+  border:1px solid var(--muted);
+  position:relative;overflow:hidden;
+  margin-bottom:3px;
+}
+.enemy-hp-fill{
+  position:absolute;top:0;left:0;height:100%;
+  background:var(--muted);
+  transition:width .4s;
+}
+.enemy-label{
+  font-size:9px;letter-spacing:1px;color:rgba(255,255,255,.5);
+  margin-top:2px;
+}
+.enemies-area .enemy-unit:nth-child(1) .enemy-cube{transform:scale(.65)}
+.enemies-area .enemy-unit:nth-child(2) .enemy-cube{transform:scale(.8)}
+.enemies-area .enemy-unit:nth-child(3) .enemy-cube{transform:scale(1)}
+.enemies-area .enemy-unit:nth-child(4) .enemy-cube{transform:scale(.8)}
+.enemies-area .enemy-unit:nth-child(5) .enemy-cube{transform:scale(.65)}
+
+/* ========== LEFT — HP BAR (INVERTED TRAPEZOID) ========== */
+.hp-area{
+  grid-area:hp;
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;
+  padding:10px 8px;
+}
+.bar-label{
+  font-size:13px;font-weight:700;letter-spacing:3px;
+  color:var(--fg);margin-bottom:10px;
+  text-align:center;
+}
+.trapezoid-bar{
+  position:relative;
+  width:55%;height:60vh;
+  clip-path:polygon(18% 0%,82% 0%,100% 100%,0% 100%);
+  background:var(--dim);
+  display:flex;flex-direction:column-reverse;
+  padding:6px 3px;
+}
+.trapezoid-bar .segment{
+  flex:1;
+  border-top:1px solid rgba(255,255,255,.15);
+  margin:1px 2px;
+  transition:background .4s;
+}
+.trapezoid-bar .segment.filled{
+  background:rgba(255,255,255,.2);
+}
+.trapezoid-bar .segment.filled-bright{
+  background:rgba(255,255,255,.35);
+}
+.trapezoid-border{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:2;
+}
+
+/* ========== RIGHT — SHIELD BAR (MIRROR TRAPEZOID) ========== */
+.shield-area{
+  grid-area:shield;
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;
+  padding:10px 8px;
+}
+.shield-area .trapezoid-bar{
+  clip-path:polygon(0% 0%,100% 0%,82% 100%,18% 100%);
+}
+
+/* ========== CENTER — 2048 BOARD (2.5D PERSPECTIVE) ========== */
+.board-area{
+  grid-area:board;
+  display:flex;justify-content:center;align-items:center;
+  perspective:1000px;
+}
+.board-wrapper{
+  transform:perspective(1000px) rotateX(55deg);
+  transform-origin:center center;
+  transition:transform .5s;
+}
+.board{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  grid-template-rows:repeat(4,1fr);
+  gap:3px;
+  width:280px;height:280px;
+  padding:4px;
+  border:1.5px solid var(--grid-line);
+  background:rgba(255,255,255,.03);
+}
+.cell{
+  display:flex;justify-content:center;align-items:center;
+  border:1px solid var(--grid-line);
+  background:var(--cell-bg);
+  font-size:22px;font-weight:700;
+  color:var(--fg);
+  position:relative;
+  transition:background .2s,transform .15s;
+}
+.cell.has-value{
+  background:rgba(255,255,255,.10);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);
+}
+.cell.has-value::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;bottom:0;
+  border-top:1px solid rgba(255,255,255,.12);
+  border-left:1px solid rgba(255,255,255,.08);
+  transform:translate(-1px,-1px);
+}
+.cell.val-2{color:var(--muted)}
+.cell.val-4{color:var(--fg)}
+.cell.val-8{color:#fff;text-shadow:0 0 6px rgba(255,255,255,.3)}
+.cell.val-16{color:#fff;text-shadow:0 0 8px rgba(255,255,255,.4)}
+.cell.val-32{color:#fff;text-shadow:0 0 10px rgba(255,255,255,.5)}
+.cell.val-64{color:#fff;text-shadow:0 0 12px rgba(255,255,255,.6)}
+.cell.val-128{font-size:18px;color:#fff;text-shadow:0 0 14px rgba(255,255,255,.7)}
+.cell.val-256{font-size:18px;color:#fff;text-shadow:0 0 16px rgba(255,255,255,.8)}
+.cell.val-512{font-size:18px;color:#fff;text-shadow:0 0 18px rgba(255,255,255,.9)}
+.cell.val-1024{font-size:14px;color:#fff;text-shadow:0 0 20px rgba(255,255,255,1)}
+.cell.val-2048{font-size:14px;color:#fff;text-shadow:0 0 22px rgba(255,255,255,1)}
+
+/* ========== BOTTOM — SKILLS BAR ========== */
+.skills-area{
+  grid-area:skills;
+  display:flex;flex-direction:column;align-items:center;
+  padding:14px 0 24px;
+}
+.skills-label{
+  font-size:12px;font-weight:700;letter-spacing:3px;
+  color:var(--fg);margin-bottom:8px;
+  width:100%;text-align:center;
+  position:relative;
+}
+.skills-label::after{
+  content:'';display:block;
+  width:50%;height:1px;
+  background:var(--grid-line);
+  margin:8px auto 0;
+}
+.skills-row{
+  display:flex;gap:24px;justify-content:center;
+  perspective:600px;
+  margin-top:10px;
+}
+.skill-box{
+  width:64px;height:64px;
+  position:relative;
+  transform-style:preserve-3d;
+  transform:perspective(600px) rotateX(-10deg) rotateY(0deg);
+  transition:transform .3s;
+}
+.skill-box:hover{
+  transform:perspective(600px) rotateX(-10deg) rotateY(8deg) scale(1.06);
+}
+.skill-face{
+  position:absolute;
+  border:1.5px solid var(--muted);
+  background:rgba(255,255,255,.03);
+}
+.skill-face.front{
+  width:64px;height:64px;
+  transform:translateZ(8px);
+}
+.skill-face.back{
+  width:64px;height:64px;
+  transform:translateZ(-8px);
+}
+.skill-face.top{
+  width:64px;height:16px;
+  transform:rotateX(90deg) translateZ(8px);
+  transform-origin:top center;
+  border-bottom:none;
+}
+.skill-face.bottom{
+  width:64px;height:16px;
+  transform:rotateX(-90deg) translateZ(56px);
+  transform-origin:bottom center;
+  border-top:none;
+}
+.skill-face.left{
+  width:16px;height:64px;
+  transform:rotateY(-90deg) translateZ(8px);
+  transform-origin:left center;
+  border-right:none;
+}
+.skill-face.right{
+  width:16px;height:64px;
+  transform:rotateY(90deg) translateZ(56px);
+  transform-origin:right center;
+  border-left:none;
+}
+
+/* ========== CORNER DECORATIONS ========== */
+.corner-mark{
+  position:fixed;font-size:9px;letter-spacing:2px;
+  color:rgba(255,255,255,.22);z-index:10;
+}
+.corner-mark.tl{top:8px;left:12px}
+.corner-mark.tr{top:8px;right:12px}
+.corner-mark.bl{bottom:8px;left:12px}
+.corner-mark.br{bottom:8px;right:12px}
+
+/* ========== VANISHING-POINT GUIDE LINES ========== */
+.vp-lines{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:0;
+  opacity:.05;
+}
+.vp-lines line{stroke:#ffffff;stroke-width:1}
+
+/* ========== TITLE ========== */
+.title-bar{
+  position:fixed;top:6px;left:50%;transform:translateX(-50%);
+  font-size:11px;letter-spacing:6px;color:rgba(255,255,255,.35);
+  z-index:10;
+}
+
+/* ========== RESPONSIVE ========== */
+@media(max-width:900px){
+  .game-shell{
+    grid-template-columns:12% 1fr 12%;
+  }
+  .board{width:220px;height:220px}
+  .cell{font-size:17px}
+  .skill-box{width:50px;height:50px}
+  .skill-face.front,.skill-face.back{width:50px;height:50px}
+  .skill-face.top,.skill-face.bottom{width:50px;height:12px}
+  .skill-face.left,.skill-face.right{width:12px;height:50px}
+  .enemy-cube{width:40px;height:40px}
+  .enemies-row{gap:18px}
+  .trapezoid-bar{height:50vh}
+}
+@media(max-width:600px){
+  .game-shell{
+    grid-template-columns:10% 1fr 10%;
+  }
+  .board{width:170px;height:170px}
+  .cell{font-size:14px}
+  .trapezoid-bar{height:42vh}
+  .enemies-row{gap:12px}
+  .skills-row{gap:14px}
+}
+</style>
+</head>
+<body>
+
+<!-- Vanishing-point guide lines -->
+<svg class="vp-lines" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+  <line x1="960" y1="0" x2="0"    y2="1080"/>
+  <line x1="960" y1="0" x2="1920" y2="1080"/>
+  <line x1="960" y1="0" x2="960"  y2="1080"/>
+  <line x1="960" y1="0" x2="320"  y2="1080"/>
+  <line x1="960" y1="0" x2="1600" y2="1080"/>
+</svg>
+
+<!-- Title -->
+<div class="title-bar">2 0 4 8 &nbsp; R O G U E</div>
+
+<!-- Corner marks -->
+<span class="corner-mark tl">SYS://ROGUE</span>
+<span class="corner-mark tr">v0.1.0</span>
+<span class="corner-mark bl">WIRE</span>
+<span class="corner-mark br">FRAME</span>
+
+<!-- ==================== MAIN SHELL ==================== -->
+<div class="game-shell">
+
+  <!-- ===== TOP: ENEMIES ===== -->
+  <div class="enemies-area">
+    <div class="enemies-row">
+      <div class="enemy-unit">
+        <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:80%"></div></div>
+        <div class="enemy-cube"></div>
+        <span class="enemy-label">E-01</span>
+      </div>
+      <div class="enemy-unit">
+        <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:55%"></div></div>
+        <div class="enemy-cube"></div>
+        <span class="enemy-label">E-02</span>
+      </div>
+      <div class="enemy-unit">
+        <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:100%"></div></div>
+        <div class="enemy-cube"></div>
+        <span class="enemy-label">E-03</span>
+      </div>
+      <div class="enemy-unit">
+        <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:40%"></div></div>
+        <div class="enemy-cube"></div>
+        <span class="enemy-label">E-04</span>
+      </div>
+      <div class="enemy-unit">
+        <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:90%"></div></div>
+        <div class="enemy-cube"></div>
+        <span class="enemy-label">E-05</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LEFT: HP ===== -->
+  <div class="hp-area">
+    <div class="bar-label">HP</div>
+    <div class="trapezoid-bar" id="hpBar">
+      <svg class="trapezoid-border" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <polygon points="18,0 82,0 100,100 0,100" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+      </svg>
+      <div class="segment filled-bright"></div>
+      <div class="segment filled-bright"></div>
+      <div class="segment filled-bright"></div>
+      <div class="segment filled-bright"></div>
+      <div class="segment filled-bright"></div>
+      <div class="segment filled"></div>
+      <div class="segment filled"></div>
+      <div class="segment"></div>
+    </div>
+  </div>
+
+  <!-- ===== CENTER: 2048 BOARD ===== -->
+  <div class="board-area">
+    <div class="board-wrapper">
+      <div class="board" id="board">
+        <div class="cell has-value val-2">2</div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell has-value val-4">4</div>
+        <div class="cell"></div>
+        <div class="cell has-value val-2">2</div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell has-value val-8">8</div>
+        <div class="cell"></div>
+        <div class="cell has-value val-4">4</div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell has-value val-2">2</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RIGHT: SHIELD ===== -->
+  <div class="shield-area">
+    <div class="bar-label">SHIELD</div>
+    <div class="trapezoid-bar" id="shieldBar">
+      <svg class="trapezoid-border" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <polygon points="0,0 100,0 82,100 18,100" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+      </svg>
+      <div class="segment filled-bright"></div>
+      <div class="segment filled-bright"></div>
+      <div class="segment filled-bright"></div>
+      <div class="segment filled"></div>
+      <div class="segment filled"></div>
+      <div class="segment"></div>
+      <div class="segment"></div>
+      <div class="segment"></div>
+    </div>
+  </div>
+
+  <!-- ===== BOTTOM: SKILLS ===== -->
+  <div class="skills-area">
+    <div class="skills-label">SKILLS</div>
+    <div class="skills-row">
+      <div class="skill-box">
+        <div class="skill-face front"></div>
+        <div class="skill-face back"></div>
+        <div class="skill-face top"></div>
+        <div class="skill-face bottom"></div>
+        <div class="skill-face left"></div>
+        <div class="skill-face right"></div>
+      </div>
+      <div class="skill-box">
+        <div class="skill-face front"></div>
+        <div class="skill-face back"></div>
+        <div class="skill-face top"></div>
+        <div class="skill-face bottom"></div>
+        <div class="skill-face left"></div>
+        <div class="skill-face right"></div>
+      </div>
+      <div class="skill-box">
+        <div class="skill-face front"></div>
+        <div class="skill-face back"></div>
+        <div class="skill-face top"></div>
+        <div class="skill-face bottom"></div>
+        <div class="skill-face left"></div>
+        <div class="skill-face right"></div>
+      </div>
+      <div class="skill-box">
+        <div class="skill-face front"></div>
+        <div class="skill-face back"></div>
+        <div class="skill-face top"></div>
+        <div class="skill-face bottom"></div>
+        <div class="skill-face left"></div>
+        <div class="skill-face right"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
