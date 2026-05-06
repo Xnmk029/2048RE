@@ -3,64 +3,173 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>2048 ROGUE — UI Layout</title>
+<title>2048 ROGUE - UI Layout</title>
 <style>
 /* ========== RESET & BASE ========== */
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --bg:#1a1a1a;
-  --fg:#ffffff;
-  --muted:#e0e0e0;
-  --dim:rgba(255,255,255,.12);
-  --accent:rgba(255,255,255,.25);
-  --cell-bg:rgba(255,255,255,.06);
-  --grid-line:rgba(255,255,255,.18);
+  --bg:#030405;
+  --fg:#f7fbff;
+  --muted:#d6dde4;
+  --ink:#080a0c;
+  --dim:rgba(247,251,255,.10);
+  --accent:rgba(247,251,255,.28);
+  --accent-cold:rgba(166,235,255,.46);
+  --accent-warm:rgba(255,210,160,.34);
+  --cell-bg:rgba(247,251,255,.038);
+  --grid-line:rgba(231,244,255,.20);
+  --hairline:rgba(247,251,255,.12);
+  --deep-shadow:rgba(0,0,0,.72);
+  --board-perspective:1100px;
+  --board-rotateX:31deg;
+  --board-depth:16px;
+  --board-side:30px;
+  --bar-tilt:15deg;
+  --board-size:clamp(280px,51vmin,590px);
+  --skill-size:clamp(78px,9vmin,112px);
+  --skill-depth:12px;
 }
-html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:'Courier New',Consolas,monospace}
+html,body{
+  width:100%;height:100%;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% -8%,rgba(210,230,255,.15),transparent 32%),
+    radial-gradient(ellipse at 50% 58%,rgba(180,230,255,.07),transparent 34%),
+    linear-gradient(180deg,#111418 0%,var(--bg) 52%,#000 100%);
+  color:var(--fg);
+  font-family:'Courier New',Consolas,monospace;
+}
+body::before,
+body::after{
+  content:'';position:fixed;inset:0;
+  pointer-events:none;z-index:0;
+}
+body::before{
+  background:
+    linear-gradient(90deg,transparent 0 49.92%,rgba(255,255,255,.08) 49.92% 50.08%,transparent 50.08%),
+    radial-gradient(ellipse at 50% 42%,transparent 0 40%,rgba(0,0,0,.5) 72%,rgba(0,0,0,.82) 100%);
+  opacity:.82;
+}
+body::after{
+  background:
+    linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+  background-size:64px 64px,64px 64px;
+  transform:perspective(900px) rotateX(68deg) translateY(38vh) scale(1.25);
+  transform-origin:center bottom;
+  opacity:.13;
+  mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.9) 42%,transparent 76%);
+}
 
-/* ========== MAIN LAYOUT (5-REGION GRID) ========== */
+/* ========== MAIN LAYOUT ========== */
 .game-shell{
   display:grid;
-  grid-template-columns:15% 1fr 15%;
-  grid-template-rows:auto 1fr auto;
+  grid-template-columns:minmax(112px,18vw) minmax(320px,1fr) minmax(112px,18vw);
+  grid-template-rows:minmax(180px,26vh) minmax(340px,50vh) minmax(150px,24vh);
   grid-template-areas:
     "enemies  enemies  enemies"
     "hp       board    shield"
     "skills   skills   skills";
   width:100vw;height:100vh;
-  gap:0;
-  position:relative;
-  z-index:1;
+  position:relative;z-index:1;
 }
 
-/* ========== TOP — ENEMY ARRAY ========== */
+/* ========== TOP - ENEMY ARRAY (3x3) ========== */
 .enemies-area{
   grid-area:enemies;
   display:flex;justify-content:center;align-items:flex-end;
-  padding:24px 0 10px;
+  padding:42px 0 10px;
   perspective:900px;
+  position:relative;
 }
-.enemies-row{
-  display:flex;gap:32px;align-items:flex-end;
-  transform:perspective(900px) rotateX(20deg);
+.enemies-area::before{
+  content:'';position:absolute;
+  left:50%;bottom:-18px;
+  width:min(62vw,760px);height:140px;
+  transform:translateX(-50%) perspective(760px) rotateX(66deg);
+  transform-origin:center bottom;
+  border-top:1px solid rgba(255,255,255,.16);
+  background:
+    linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.09) 0 1px,transparent 1px 58px);
+  opacity:.32;
+  mask-image:linear-gradient(to top,#000,transparent 78%);
+  pointer-events:none;
+}
+.enemies-grid{
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  transform:perspective(900px) rotateX(15deg);
   transform-origin:bottom center;
+  position:relative;
+  filter:drop-shadow(0 18px 34px rgba(0,0,0,.42));
 }
-.enemy-unit{display:flex;flex-direction:column;align-items:center;gap:5px}
+.enemies-grid::before{
+  content:'';position:absolute;
+  left:50%;top:-120px;bottom:-26px;width:1px;
+  background:linear-gradient(to bottom,rgba(255,255,255,.22),rgba(255,255,255,.035),transparent);
+  transform:translateX(-50%);
+  opacity:.38;
+  pointer-events:none;
+}
+.enemy-row{
+  display:flex;gap:clamp(14px,2.5vmin,32px);justify-content:center;align-items:flex-end;
+}
+.enemy-row.row-top{opacity:.66}
+.enemy-row.row-top .enemy-unit{transform:scale(.7)}
+.enemy-row.row-top .enemy-label{font-size:7px}
+.enemy-row.row-mid{gap:clamp(20px,3.2vmin,42px);opacity:.86}
+.enemy-row.row-mid .enemy-unit{transform:scale(1)}
+.enemy-row.row-mid .enemy-label{font-size:9px}
+.enemy-row.row-bot{gap:clamp(28px,4.2vmin,54px)}
+.enemy-row.row-bot .enemy-unit{transform:scale(1.32)}
+.enemy-row.row-bot .enemy-label{font-size:10px}
+.enemy-unit{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  transition:transform .3s;
+}
+.enemy-unit.is-hit .enemy-cube{animation:enemy-hit .22s ease-out}
+.enemy-unit.is-dead{
+  animation:enemy-dust-out .54s ease-in forwards;
+  pointer-events:none;
+}
+.enemy-atk{
+  min-height:12px;
+  font-size:clamp(7px,1vmin,10px);
+  color:rgba(255,255,255,.72);
+  letter-spacing:.6px;
+  transform:translateY(-2px);
+}
+.enemy-atk.is-launching{animation:enemy-atk-launch .46s cubic-bezier(.18,.9,.32,1) forwards}
+.enemy-dust{
+  position:absolute;
+  width:4px;height:4px;
+  border:1px solid rgba(255,255,255,.68);
+  background:rgba(255,255,255,.5);
+  pointer-events:none;
+  z-index:30;
+  animation:enemy-dust .58s ease-out forwards;
+}
 .enemy-cube{
   position:relative;
   width:52px;height:52px;
-  border:1.5px solid var(--muted);
-  background:transparent;
+  border:1.5px solid rgba(232,242,250,.82);
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.075),rgba(0,0,0,.16) 44%,rgba(255,255,255,.025)),
+    rgba(0,0,0,.42);
+  overflow:hidden;
   transform-style:preserve-3d;
-  transition:transform .3s;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.045),
+    0 10px 26px rgba(0,0,0,.34),
+    0 0 18px rgba(173,224,255,.045);
 }
 .enemy-cube::before{
   content:'';position:absolute;
   top:-12px;left:6px;
   width:52px;height:52px;
-  border:1.5px solid rgba(255,255,255,.3);
+  border:1.5px solid rgba(255,255,255,.26);
   transform:skewX(-10deg);
-  background:rgba(255,255,255,.03);
+  background:linear-gradient(135deg,rgba(255,255,255,.06),transparent);
+  z-index:0;
 }
 .enemy-cube::after{
   content:'';position:absolute;
@@ -69,109 +178,341 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
   border:1.5px solid rgba(255,255,255,.18);
   transform:skewY(-10deg);
   background:rgba(255,255,255,.02);
-}
-.enemy-hp-bar{
-  width:50px;height:4px;
-  border:1px solid var(--muted);
-  position:relative;overflow:hidden;
-  margin-bottom:3px;
+  z-index:0;
 }
 .enemy-hp-fill{
-  position:absolute;top:0;left:0;height:100%;
-  background:var(--muted);
+  position:absolute;top:0;left:0;height:100%;width:0;
+  z-index:1;
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.98),rgba(214,236,246,.84) 58%,rgba(166,235,255,.68));
+  transition:width .4s;
+  pointer-events:none;
+}
+.enemy-hp-text,
+.enemy-hp-text-fill,
+.enemy-hp-text span,
+.enemy-hp-text-fill span{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:clamp(7px,1.1vmin,10px);font-weight:700;line-height:1;
+  letter-spacing:.4px;
+  white-space:nowrap;
+  pointer-events:none;
+}
+.enemy-hp-text{color:#fff;z-index:2}
+.enemy-hp-text-fill{
+  z-index:3;
+  color:#000;
+  width:0;
+  overflow:hidden;
   transition:width .4s;
 }
-.enemy-label{
-  font-size:9px;letter-spacing:1px;color:rgba(255,255,255,.5);
-  margin-top:2px;
+.enemy-hp-text-fill span{
+  right:auto;
+  width:var(--enemy-hp-width,52px);
+  min-width:var(--enemy-hp-width,52px);
 }
-.enemies-area .enemy-unit:nth-child(1) .enemy-cube{transform:scale(.65)}
-.enemies-area .enemy-unit:nth-child(2) .enemy-cube{transform:scale(.8)}
-.enemies-area .enemy-unit:nth-child(3) .enemy-cube{transform:scale(1)}
-.enemies-area .enemy-unit:nth-child(4) .enemy-cube{transform:scale(.8)}
-.enemies-area .enemy-unit:nth-child(5) .enemy-cube{transform:scale(.65)}
+.enemy-label{
+  letter-spacing:1.2px;color:rgba(225,238,248,.52);
+  margin-top:1px;
+}
 
-/* ========== LEFT — HP BAR (INVERTED TRAPEZOID) ========== */
+/* ========== LEFT - HP BAR (PERSPECTIVE-ALIGNED) ========== */
 .hp-area{
   grid-area:hp;
-  display:flex;flex-direction:column;align-items:center;
+  display:flex;flex-direction:column;align-items:flex-end;
   justify-content:center;
-  padding:10px 8px;
+  padding:10px 24px 10px 8px;
+  perspective:800px;
 }
 .bar-label{
-  font-size:13px;font-weight:700;letter-spacing:3px;
-  color:var(--fg);margin-bottom:10px;
+  font-size:clamp(10px,1.4vmin,14px);font-weight:700;letter-spacing:3px;
+  color:rgba(247,251,255,.92);margin-bottom:9px;
   text-align:center;
+  text-shadow:0 0 12px rgba(166,235,255,.22);
+}
+.bar-container{
+  width:clamp(54px,5vw,82px);height:clamp(360px,54vh,620px);
+  transform:perspective(800px) rotateY(var(--bar-tilt));
+  transform-origin:right center;
+  transition:transform .5s;
+  animation:bar-idle-left 4.8s ease-in-out infinite;
+  position:relative;
+}
+.bar-container::before{
+  content:'';position:absolute;
+  inset:-10px -8px;
+  border:1px solid rgba(255,255,255,.07);
+  clip-path:polygon(0 0,100% 0,70% 100%,30% 100%);
+  filter:drop-shadow(0 0 14px rgba(166,235,255,.08));
+  pointer-events:none;
 }
 .trapezoid-bar{
   position:relative;
-  width:55%;height:60vh;
-  clip-path:polygon(18% 0%,82% 0%,100% 100%,0% 100%);
-  background:var(--dim);
+  width:100%;height:100%;
+  clip-path:polygon(0% 0%,100% 0%,66% 100%,34% 100%);
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.07),transparent 28%,rgba(255,255,255,.045) 100%),
+    linear-gradient(90deg,rgba(166,235,255,.10),transparent 36%,rgba(255,210,160,.055)),
+    var(--dim);
   display:flex;flex-direction:column-reverse;
-  padding:6px 3px;
+  padding:6px 4px;
+  overflow:hidden;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.08),
+    inset 0 18px 36px rgba(255,255,255,.035),
+    0 26px 52px rgba(0,0,0,.42);
+}
+.trapezoid-bar.is-hit{animation:hp-hit-light .32s ease-out}
+.trapezoid-bar.is-heavy-hit{animation:hp-heavy-hit .48s linear}
+.bar-ghost-fill,
+.bar-live-fill{
+  position:absolute;
+  left:0;right:0;bottom:0;
+  height:100%;
+  clip-path:inherit;
+  pointer-events:none;
+}
+.bar-ghost-fill{
+  z-index:0;
+  background:rgba(255,255,255,.09);
+  transition:height .55s ease;
+}
+.bar-live-fill{
+  z-index:1;
+  background:
+    linear-gradient(0deg,rgba(247,251,255,.34),rgba(247,251,255,.12)),
+    linear-gradient(90deg,rgba(166,235,255,.14),transparent 58%,rgba(255,210,160,.07));
+  transition:height .22s ease-out,filter .22s ease-out;
+}
+.bar-value{
+  margin-top:8px;
+  min-width:70px;
+  text-align:center;
+  font-size:clamp(10px,1.25vmin,13px);
+  letter-spacing:1px;
+  color:rgba(228,240,248,.72);
+  text-shadow:0 0 10px rgba(255,255,255,.08);
+}
+.bar-container.energy-full .trapezoid-bar{
+  filter:drop-shadow(0 0 12px rgba(255,255,255,.16));
+}
+.bar-container.energy-full .bar-live-fill{
+  animation:energy-full-breath 1.4s ease-in-out infinite;
+}
+.trapezoid-bar::before{
+  content:'';position:absolute;
+  left:-40%;right:-40%;top:-18%;height:32%;
+  z-index:3;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);
+  transform:translateY(-140%) rotate(-8deg);
+  animation:bar-scan 5.6s ease-in-out infinite;
+}
+.trapezoid-bar::after{
+  content:'';position:absolute;
+  inset:0;z-index:2;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(255,255,255,.14),transparent 16%,transparent 84%,rgba(255,255,255,.12)),
+    repeating-linear-gradient(to top,transparent 0 11.5%,rgba(255,255,255,.10) 11.5% 11.9%,transparent 11.9% 12.5%);
+  mix-blend-mode:screen;
+  opacity:.58;
 }
 .trapezoid-bar .segment{
   flex:1;
-  border-top:1px solid rgba(255,255,255,.15);
+  border-top:1px solid rgba(255,255,255,.105);
   margin:1px 2px;
   transition:background .4s;
 }
 .trapezoid-bar .segment.filled{
-  background:rgba(255,255,255,.2);
+  background:rgba(247,251,255,.18);
 }
 .trapezoid-bar .segment.filled-bright{
-  background:rgba(255,255,255,.35);
+  background:rgba(247,251,255,.34);
 }
 .trapezoid-border{
   position:absolute;top:0;left:0;width:100%;height:100%;
-  pointer-events:none;z-index:2;
+  pointer-events:none;z-index:4;
 }
 
-/* ========== RIGHT — SHIELD BAR (MIRROR TRAPEZOID) ========== */
+/* ========== RIGHT - SHIELD BAR (MIRROR) ========== */
 .shield-area{
   grid-area:shield;
-  display:flex;flex-direction:column;align-items:center;
+  display:flex;flex-direction:column;align-items:flex-start;
   justify-content:center;
-  padding:10px 8px;
+  padding:10px 8px 10px 24px;
+  perspective:800px;
+}
+.shield-area .bar-container{
+  transform:perspective(800px) rotateY(calc(0deg - var(--bar-tilt)));
+  transform-origin:left center;
+  transition:transform .5s;
+  animation:bar-idle-right 4.8s ease-in-out infinite;
 }
 .shield-area .trapezoid-bar{
-  clip-path:polygon(0% 0%,100% 0%,82% 100%,18% 100%);
+  clip-path:polygon(0% 0%,100% 0%,66% 100%,34% 100%);
 }
 
-/* ========== CENTER — 2048 BOARD (2.5D PERSPECTIVE) ========== */
+/* ========== CENTER - 2048 BOARD (2.5D) ========== */
 .board-area{
   grid-area:board;
   display:flex;justify-content:center;align-items:center;
-  perspective:1000px;
+  perspective:var(--board-perspective);
+  padding-top:1vh;
+  position:relative;
+}
+.board-area::before{
+  content:'';position:absolute;
+  left:50%;top:52%;
+  width:min(72vw,920px);height:min(42vh,470px);
+  transform:translate(-50%,-32%) perspective(980px) rotateX(67deg);
+  transform-origin:center center;
+  border:1px solid rgba(255,255,255,.07);
+  background:
+    radial-gradient(ellipse at 50% 42%,rgba(166,235,255,.08),transparent 48%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.055) 0 1px,transparent 1px 54px),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 54px);
+  opacity:.48;
+  mask-image:radial-gradient(ellipse at center,#000 0 58%,transparent 82%);
+  pointer-events:none;
+}
+.board-area::after{
+  content:'';position:absolute;
+  left:50%;top:52%;
+  width:min(46vw,620px);height:min(22vh,250px);
+  transform:translate(-50%,-7%);
+  background:radial-gradient(ellipse,rgba(0,0,0,.62),transparent 68%);
+  filter:blur(12px);
+  opacity:.86;
+  pointer-events:none;
 }
 .board-wrapper{
-  transform:perspective(1000px) rotateX(55deg);
+  position:relative;
+  transform:perspective(var(--board-perspective)) rotateX(var(--board-rotateX));
   transform-origin:center center;
   transition:transform .5s;
+  transform-style:preserve-3d;
 }
+.board-wrapper::before,
+.board-wrapper::after{
+  content:'';position:absolute;
+  pointer-events:none;
+}
+.board-wrapper::before{
+  inset:-7%;
+  border:1px solid rgba(255,255,255,.14);
+  transform:translateZ(calc(var(--board-depth) - 2px));
+  box-shadow:
+    inset 0 0 0 1px rgba(166,235,255,.035),
+    0 0 34px rgba(166,235,255,.045);
+  opacity:.7;
+}
+.board-wrapper::after{
+  inset:8%;
+  transform:translateZ(calc(0px - var(--board-depth) - 9px));
+  background:radial-gradient(ellipse,rgba(0,0,0,.82),transparent 72%);
+  filter:blur(18px);
+  opacity:.78;
+}
+.turn-meter{
+  position:absolute;
+  left:0;right:0;
+  top:calc(-1 * clamp(16px,2.2vmin,24px));
+  height:clamp(7px,1vmin,10px);
+  display:grid;
+  grid-template-columns:repeat(var(--turn-total,5),1fr);
+  gap:clamp(2px,.45vmin,4px);
+  transform:translateZ(calc(var(--board-depth) + 3px));
+  z-index:12;
+  pointer-events:none;
+}
+.turn-segment{
+  border:1px solid rgba(232,242,250,.34);
+  background:rgba(247,251,255,.032);
+}
+.turn-segment.filled{
+  background:linear-gradient(90deg,rgba(247,251,255,.68),rgba(166,235,255,.44));
+  box-shadow:0 0 12px rgba(166,235,255,.18);
+}
+.turn-meter.is-full .turn-segment.filled{animation:turn-full-pulse .34s ease-in-out 2}
 .board{
+  position:relative;
+  z-index:1;
+  width:var(--board-size);height:var(--board-size);
+  transform-style:preserve-3d;
+}
+.board-face{
+  position:absolute;
+  top:0;left:0;
+  border:1.5px solid var(--grid-line);
+  background:rgba(247,251,255,.03);
+}
+.board-face.front{
   display:grid;
   grid-template-columns:repeat(4,1fr);
   grid-template-rows:repeat(4,1fr);
-  gap:3px;
-  width:280px;height:280px;
-  padding:4px;
-  border:1.5px solid var(--grid-line);
-  background:rgba(255,255,255,.03);
+  gap:clamp(2px,.4vmin,4px);
+  width:var(--board-size);height:var(--board-size);
+  padding:clamp(2px,.3vmin,5px);
+  transform:translateZ(var(--board-depth));
+  container-type:inline-size;
+  overflow:visible;
+  background:
+    linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 38%,rgba(166,235,255,.035)),
+    rgba(255,255,255,.028);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.06),
+    inset 0 0 44px rgba(166,235,255,.03),
+    0 22px 54px rgba(0,0,0,.52);
+  animation:board-face-idle 5.6s ease-in-out infinite,board-face-scan 7.2s linear infinite;
+}
+.board-face.back{
+  width:var(--board-size);height:var(--board-size);
+  transform:translateZ(calc(0px - var(--board-depth)));
+}
+.board-face.top{
+  width:var(--board-size);height:var(--board-side);
+  transform:rotateX(90deg) translateZ(var(--board-depth));
+  transform-origin:top center;
+  border-bottom:none;
+}
+.board-face.bottom{
+  width:var(--board-size);height:var(--board-side);
+  transform:rotateX(-90deg) translateZ(calc(var(--board-size) - var(--board-side) + var(--board-depth)));
+  transform-origin:bottom center;
+  border-top:none;
+}
+.board-face.left{
+  width:var(--board-side);height:var(--board-size);
+  transform:rotateY(-90deg) translateZ(var(--board-depth));
+  transform-origin:left center;
+  border-right:none;
+}
+.board-face.right{
+  width:var(--board-side);height:var(--board-size);
+  transform:rotateY(90deg) translateZ(calc(var(--board-size) - var(--board-side) + var(--board-depth)));
+  transform-origin:right center;
+  border-left:none;
 }
 .cell{
   display:flex;justify-content:center;align-items:center;
   border:1px solid var(--grid-line);
-  background:var(--cell-bg);
-  font-size:22px;font-weight:700;
+  background:
+    linear-gradient(135deg,rgba(255,255,255,.034),rgba(255,255,255,.008) 52%,rgba(166,235,255,.025)),
+    var(--cell-bg);
+  font-size:clamp(18px,7.8cqi,38px);font-weight:700;
+  line-height:1;
   color:var(--fg);
   position:relative;
   transition:background .2s,transform .15s;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);
 }
 .cell.has-value{
-  background:rgba(255,255,255,.10);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);
+  background:
+    linear-gradient(145deg,rgba(247,251,255,.14),rgba(247,251,255,.055)),
+    rgba(255,255,255,.10);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.10),
+    0 0 16px rgba(166,235,255,.055);
 }
 .cell.has-value::before{
   content:'';position:absolute;
@@ -180,138 +521,565 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
   border-left:1px solid rgba(255,255,255,.08);
   transform:translate(-1px,-1px);
 }
+.tile-layer{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+.combo-type-flash{
+  position:absolute;
+  inset:-10% -8%;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  padding-top:7%;
+  z-index:3;
+  pointer-events:none;
+  font-size:clamp(78px,28cqi,178px);
+  font-family:Arial,Helvetica,sans-serif;
+  font-weight:900;
+  letter-spacing:0;
+  color:rgba(255,255,255,.12);
+  text-shadow:0 0 18px rgba(255,255,255,.12);
+  opacity:0;
+  transform:translateZ(calc(var(--board-depth) + 2px)) scale(.94);
+}
+.combo-type-flash.show{animation:combo-type-show .62s ease-out}
+.combo-rating{
+  position:absolute;
+  left:50%;
+  top:-18%;
+  z-index:13;
+  transform:translate3d(-50%,0,calc(var(--board-depth) + 6px));
+  pointer-events:none;
+  min-width:84px;
+  text-align:center;
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:clamp(28px,8cqi,58px);
+  font-weight:900;
+  letter-spacing:0;
+  color:rgba(247,251,255,.88);
+  text-shadow:0 0 16px rgba(166,235,255,.28),0 2px 8px rgba(0,0,0,.36);
+  opacity:.82;
+}
+.combo-rating.level-up{animation:combo-level-up .36s ease-out}
+.combo-grid{
+  position:absolute;
+  left:-12%;right:-12%;bottom:-18%;
+  height:70%;
+  z-index:2;
+  pointer-events:none;
+  opacity:var(--combo-grid-opacity,.3);
+  transform:translateZ(calc(var(--board-depth) + 1px));
+  background:
+    linear-gradient(to top,rgba(255,255,255,var(--combo-grid-alpha,.20)),rgba(255,255,255,0)),
+    linear-gradient(90deg,rgba(255,255,255,.28) 1px,transparent 1px),
+    linear-gradient(0deg,rgba(255,255,255,.28) 1px,transparent 1px);
+  background-size:100% 100%,28px 28px,28px 28px;
+  mask-image:linear-gradient(to top,#000 0%,#000 46%,transparent 100%);
+  filter:drop-shadow(0 0 var(--combo-grid-glow,0px) rgba(255,255,255,.32));
+}
+.combo-grid.sss{animation:combo-grid-sss .7s steps(2,end) infinite}
+.global-ripple-layer{
+  position:fixed;
+  left:0;top:0;
+  width:0;height:0;
+  z-index:0;
+  pointer-events:none;
+  perspective:var(--board-perspective);
+  transform-style:preserve-3d;
+}
+.global-ripple-layer::before{
+  content:'';
+  position:absolute;
+  inset:-2%;
+  opacity:0;
+  border:1px solid rgba(255,255,255,.18);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);
+  transform:perspective(var(--board-perspective)) rotateX(var(--board-rotateX)) scale(1);
+}
+.global-ripple-layer.ripple-left::before{animation:global-ripple-left .42s ease-out}
+.global-ripple-layer.ripple-right::before{animation:global-ripple-right .42s ease-out}
+.global-ripple-layer.ripple-up::before{animation:global-ripple-up .42s ease-out}
+.global-ripple-layer.ripple-down::before{animation:global-ripple-down .42s ease-out}
+.board-ripple{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  overflow:visible;
+  transform:translateZ(calc(var(--board-depth) + 1px));
+}
+.board-ripple::before{
+  content:'';position:absolute;
+  opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.20),transparent);
+}
+.board-ripple.ripple-left::before,
+.board-ripple.ripple-right::before{
+  top:0;bottom:0;width:18%;
+}
+.board-ripple.ripple-up::before,
+.board-ripple.ripple-down::before{
+  left:0;right:0;height:18%;
+  background:linear-gradient(180deg,transparent,rgba(255,255,255,.20),transparent);
+}
+.board-ripple.ripple-left::before{
+  left:-18%;
+  animation:ripple-left .34s ease-out;
+}
+.board-ripple.ripple-right::before{
+  right:-18%;
+  animation:ripple-right .34s ease-out;
+}
+.board-ripple.ripple-up::before{
+  top:-18%;
+  animation:ripple-up .34s ease-out;
+}
+.board-ripple.ripple-down::before{
+  bottom:-18%;
+  animation:ripple-down .34s ease-out;
+}
+.tile{
+  position:absolute;
+  z-index:5;
+  transition:transform .15s cubic-bezier(.4,0,.2,1);
+}
+.tile-inner{
+  position:relative;
+  width:100%;height:100%;
+  display:flex;justify-content:center;align-items:center;
+  border:1px solid var(--grid-line);
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.052) 62%,rgba(166,235,255,.04)),
+    rgba(255,255,255,.10);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.09),
+    inset 0 12px 26px rgba(255,255,255,.035),
+    0 10px 22px rgba(0,0,0,.28);
+  color:var(--fg);
+  font-size:clamp(18px,7.8cqi,38px);font-weight:700;
+  line-height:1;
+  text-shadow:0 0 10px rgba(166,235,255,.18);
+}
+.tile-inner::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;bottom:0;
+  border-top:1px solid rgba(255,255,255,.12);
+  border-left:1px solid rgba(255,255,255,.08);
+  transform:translate(-1px,-1px);
+}
+.tile.new .tile-inner{animation:tile-pop .18s ease-out}
+.tile-inner.merge-anim{animation:tile-merge .2s ease-out}
+@keyframes tile-pop{
+  0%{transform:scale(.5);opacity:0}
+  100%{transform:scale(1);opacity:1}
+}
+@keyframes tile-merge{
+  0%{transform:scale(1)}
+  50%{transform:scale(1.16)}
+  100%{transform:scale(1)}
+}
 .cell.val-2{color:var(--muted)}
 .cell.val-4{color:var(--fg)}
 .cell.val-8{color:#fff;text-shadow:0 0 6px rgba(255,255,255,.3)}
 .cell.val-16{color:#fff;text-shadow:0 0 8px rgba(255,255,255,.4)}
 .cell.val-32{color:#fff;text-shadow:0 0 10px rgba(255,255,255,.5)}
 .cell.val-64{color:#fff;text-shadow:0 0 12px rgba(255,255,255,.6)}
-.cell.val-128{font-size:18px;color:#fff;text-shadow:0 0 14px rgba(255,255,255,.7)}
-.cell.val-256{font-size:18px;color:#fff;text-shadow:0 0 16px rgba(255,255,255,.8)}
-.cell.val-512{font-size:18px;color:#fff;text-shadow:0 0 18px rgba(255,255,255,.9)}
-.cell.val-1024{font-size:14px;color:#fff;text-shadow:0 0 20px rgba(255,255,255,1)}
-.cell.val-2048{font-size:14px;color:#fff;text-shadow:0 0 22px rgba(255,255,255,1)}
+.cell.val-128{font-size:clamp(15px,6.2cqi,30px);color:#fff;text-shadow:0 0 14px rgba(255,255,255,.7)}
+.cell.val-256{font-size:clamp(15px,6.2cqi,30px);color:#fff;text-shadow:0 0 16px rgba(255,255,255,.8)}
+.cell.val-512{font-size:clamp(15px,6.2cqi,30px);color:#fff;text-shadow:0 0 18px rgba(255,255,255,.9)}
+.cell.val-1024{font-size:clamp(12px,5.1cqi,24px);color:#fff;text-shadow:0 0 20px rgba(255,255,255,1)}
+.cell.val-2048{font-size:clamp(12px,5.1cqi,24px);color:#fff;text-shadow:0 0 22px rgba(255,255,255,1)}
+.tile-inner.val-2{color:rgba(255,255,255,.62);background:linear-gradient(145deg,rgba(255,255,255,.052),rgba(255,255,255,.026));text-shadow:0 0 4px rgba(166,235,255,.13)}
+.tile-inner.val-4{color:rgba(255,255,255,.70);background:linear-gradient(145deg,rgba(255,255,255,.064),rgba(255,255,255,.032));text-shadow:0 0 5px rgba(166,235,255,.16)}
+.tile-inner.val-8{color:rgba(255,255,255,.80);background:linear-gradient(145deg,rgba(255,255,255,.078),rgba(166,235,255,.034));text-shadow:0 0 8px rgba(166,235,255,.24)}
+.tile-inner.val-16{color:rgba(255,255,255,.88);background:linear-gradient(145deg,rgba(255,255,255,.092),rgba(166,235,255,.04));text-shadow:0 0 10px rgba(166,235,255,.32)}
+.tile-inner.val-32{color:rgba(255,255,255,.96);background:linear-gradient(145deg,rgba(255,255,255,.108),rgba(166,235,255,.048));text-shadow:0 0 12px rgba(166,235,255,.40)}
+.tile-inner.val-64{color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(166,235,255,.054));text-shadow:0 0 14px rgba(166,235,255,.47)}
+.tile-inner.val-128{font-size:clamp(15px,6.2cqi,30px);color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,210,160,.052));text-shadow:0 0 15px rgba(255,210,160,.42)}
+.tile-inner.val-256{font-size:clamp(15px,6.2cqi,30px);color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,210,160,.06));text-shadow:0 0 16px rgba(255,210,160,.47)}
+.tile-inner.val-512{font-size:clamp(15px,6.2cqi,30px);color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,210,160,.07));text-shadow:0 0 17px rgba(255,210,160,.52)}
+.tile-inner.val-1024{font-size:clamp(12px,5.1cqi,24px);color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,210,160,.08));text-shadow:0 0 18px rgba(255,210,160,.56)}
+.tile-inner.val-2048{font-size:clamp(12px,5.1cqi,24px);color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,210,160,.09));text-shadow:0 0 19px rgba(255,210,160,.62)}
+@supports not (font-size:1cqi){
+  .cell{font-size:clamp(18px,3.4vmin,38px)}
+  .tile-inner{font-size:clamp(18px,3.4vmin,38px)}
+  .cell.val-128,
+  .cell.val-256,
+  .cell.val-512,
+  .tile-inner.val-128,
+  .tile-inner.val-256,
+  .tile-inner.val-512{font-size:clamp(15px,2.7vmin,30px)}
+  .cell.val-1024,
+  .cell.val-2048,
+  .tile-inner.val-1024,
+  .tile-inner.val-2048{font-size:clamp(12px,2.2vmin,24px)}
+}
 
-/* ========== BOTTOM — SKILLS BAR ========== */
+.board-wrapper.shake-up .board{animation:board-shake-up .24s cubic-bezier(.2,.85,.25,1)}
+.board-wrapper.shake-down .board{animation:board-shake-down .24s cubic-bezier(.2,.85,.25,1)}
+.board-wrapper.shake-left .board{animation:board-shake-left .24s cubic-bezier(.2,.85,.25,1)}
+.board-wrapper.shake-right .board{animation:board-shake-right .24s cubic-bezier(.2,.85,.25,1)}
+@keyframes board-face-idle{
+  0%,100%{
+    border-color:var(--grid-line);
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,.06),
+      inset 0 0 44px rgba(166,235,255,.03),
+      0 22px 54px rgba(0,0,0,.52);
+  }
+  50%{
+    border-color:rgba(255,255,255,.28);
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,.08),
+      inset 0 0 24px rgba(166,235,255,.055),
+      0 0 20px rgba(166,235,255,.045),
+      0 26px 60px rgba(0,0,0,.52);
+  }
+}
+@keyframes board-face-scan{
+  0%,100%{filter:brightness(1)}
+  45%{filter:brightness(1.08)}
+  52%{filter:brightness(1.16)}
+  60%{filter:brightness(1.05)}
+}
+@keyframes board-shake-up{
+  0%,100%{transform:translate3d(0,0,0)}
+  36%{transform:translate3d(0,-3.5px,3.5px)}
+  68%{transform:translate3d(0,1px,0)}
+}
+@keyframes board-shake-down{
+  0%,100%{transform:translate3d(0,0,0)}
+  36%{transform:translate3d(0,3.5px,-.5px)}
+  68%{transform:translate3d(0,-1px,0)}
+}
+@keyframes board-shake-left{
+  0%,100%{transform:translate3d(0,0,0)}
+  36%{transform:translate3d(-3.5px,0,.5px)}
+  68%{transform:translate3d(1px,0,0)}
+}
+@keyframes board-shake-right{
+  0%,100%{transform:translate3d(0,0,0)}
+  36%{transform:translate3d(3.5px,0,.5px)}
+  68%{transform:translate3d(-1px,0,0)}
+}
+@keyframes ripple-left{
+  0%{opacity:0;transform:translateX(0)}
+  18%{opacity:.75}
+  100%{opacity:0;transform:translateX(-180%) scaleX(1.7)}
+}
+@keyframes ripple-right{
+  0%{opacity:0;transform:translateX(0)}
+  18%{opacity:.75}
+  100%{opacity:0;transform:translateX(180%) scaleX(1.7)}
+}
+@keyframes ripple-up{
+  0%{opacity:0;transform:translateY(0)}
+  18%{opacity:.75}
+  100%{opacity:0;transform:translateY(-180%) scaleY(1.7)}
+}
+@keyframes ripple-down{
+  0%{opacity:0;transform:translateY(0)}
+  18%{opacity:.75}
+  100%{opacity:0;transform:translateY(180%) scaleY(1.7)}
+}
+@keyframes bar-idle-left{
+  0%,100%{filter:brightness(1) contrast(1) drop-shadow(0 0 0 rgba(255,255,255,0))}
+  35%{filter:brightness(1.06) contrast(1.04) drop-shadow(0 0 6px rgba(255,255,255,.055))}
+  70%{filter:brightness(1.025) contrast(1.08) drop-shadow(0 0 10px rgba(255,255,255,.035))}
+}
+@keyframes bar-idle-right{
+  0%,100%{filter:brightness(1) contrast(1) drop-shadow(0 0 0 rgba(255,255,255,0))}
+  35%{filter:brightness(1.06) contrast(1.04) drop-shadow(0 0 6px rgba(255,255,255,.055))}
+  70%{filter:brightness(1.025) contrast(1.08) drop-shadow(0 0 10px rgba(255,255,255,.035))}
+}
+@keyframes bar-scan{
+  0%,18%{transform:translateY(-150%) rotate(-8deg);opacity:0}
+  38%{opacity:.55}
+  62%,100%{transform:translateY(430%) rotate(-8deg);opacity:0}
+}
+@keyframes enemy-hit{
+  0%,100%{transform:translate3d(0,0,0)}
+  45%{transform:translate3d(0,-4px,8px) scale(1.06);filter:brightness(1.8)}
+}
+@keyframes enemy-dust-out{
+  0%{opacity:1;filter:brightness(1)}
+  70%{opacity:.34;filter:brightness(1.8)}
+  100%{opacity:0;transform:translateY(8px) scale(.72)}
+}
+@keyframes enemy-dust{
+  0%{opacity:.95;transform:translate(0,0) scale(1)}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}
+}
+@keyframes enemy-atk-launch{
+  0%{opacity:1;transform:translateY(-2px) scale(1)}
+  35%{transform:translateY(-8px) scale(1.45,.58)}
+  100%{opacity:0;transform:translateY(95px) scale(.9)}
+}
+@keyframes hp-hit-light{
+  0%{transform:translateY(0);filter:brightness(1)}
+  22%{transform:translateY(5px);filter:brightness(1.5)}
+  100%{transform:translateY(0);filter:brightness(1)}
+}
+@keyframes hp-heavy-hit{
+  0%,100%{transform:translate(0,0);filter:brightness(1)}
+  10%{transform:translate(-5px,4px);filter:brightness(2.4)}
+  24%{transform:translate(6px,-3px);filter:brightness(1.1)}
+  40%{transform:translate(-7px,-4px);filter:brightness(1.8)}
+  60%{transform:translate(5px,5px);filter:brightness(1)}
+}
+@keyframes energy-full-breath{
+  0%,100%{filter:brightness(1);box-shadow:0 0 0 rgba(255,255,255,0)}
+  50%{filter:brightness(1.45);box-shadow:0 0 22px rgba(255,255,255,.18)}
+}
+@keyframes turn-full-pulse{
+  0%,100%{filter:brightness(1)}
+  50%{filter:brightness(2.2)}
+}
+@keyframes combo-type-show{
+  0%{opacity:0;transform:translateZ(calc(var(--board-depth) + 2px)) scale(.82)}
+  25%{opacity:.32}
+  100%{opacity:0;transform:translateZ(calc(var(--board-depth) + 2px)) scale(1.12)}
+}
+@keyframes combo-level-up{
+  0%{transform:translate3d(-50%,0,calc(var(--board-depth) + 6px)) scale(.82);filter:brightness(1)}
+  55%{transform:translate3d(-50%,-6px,calc(var(--board-depth) + 6px)) scale(1.28);filter:brightness(1.8)}
+  100%{transform:translate3d(-50%,0,calc(var(--board-depth) + 6px)) scale(1);filter:brightness(1)}
+}
+@keyframes combo-grid-sss{
+  0%,100%{opacity:var(--combo-grid-opacity,.3)}
+  50%{opacity:calc(var(--combo-grid-opacity,.3) + .24)}
+}
+@keyframes global-ripple-left{
+  0%{opacity:0;transform:perspective(var(--board-perspective)) rotateX(var(--board-rotateX)) translateX(0) scale(1)}
+  24%{opacity:.62}
+  100%{opacity:0;transform:perspective(var(--board-perspective)) rotateX(var(--board-rotateX)) translateX(-42%) scale(1.08)}
+}
+@keyframes global-ripple-right{
+  0%{opacity:0;transform:perspective(var(--board-perspective)) rotateX(var(--board-rotateX)) translateX(0) scale(1)}
+  24%{opacity:.62}
+  100%{opacity:0;transform:perspective(var(--board-perspective)) rotateX(var(--board-rotateX)) translateX(42%) scale(1.08)}
+}
+@keyframes global-ripple-up{
+  0%{opacity:0;transform:perspective(var(--board-perspective)) rotateX(var(--board-rotateX)) translateY(0) scale(1)}
+  24%{opacity:.62}
+  100%{opacity:0;transform:perspective(var(--board-perspective)) rotateX(var(--board-rotateX)) translateY(-42%) scale(1.08)}
+}
+@keyframes global-ripple-down{
+  0%{opacity:0;transform:perspective(var(--board-perspective)) rotateX(var(--board-rotateX)) translateY(0) scale(1)}
+  24%{opacity:.62}
+  100%{opacity:0;transform:perspective(var(--board-perspective)) rotateX(var(--board-rotateX)) translateY(42%) scale(1.08)}
+}
+
+/* ========== BOTTOM - SKILLS BAR ========== */
 .skills-area{
   grid-area:skills;
   display:flex;flex-direction:column;align-items:center;
-  padding:14px 0 24px;
+  padding:0 0 32px;
+  position:relative;
+}
+.skills-area::before{
+  content:'';position:absolute;
+  top:10px;left:50%;
+  width:min(58vw,720px);height:1px;
+  transform:translateX(-50%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.20),transparent);
+  opacity:.72;
 }
 .skills-label{
-  font-size:12px;font-weight:700;letter-spacing:3px;
-  color:var(--fg);margin-bottom:8px;
+  font-size:clamp(10px,1.4vmin,14px);font-weight:700;letter-spacing:3px;
+  color:rgba(247,251,255,.94);margin-bottom:4px;
   width:100%;text-align:center;
-  position:relative;
+  text-shadow:0 0 12px rgba(166,235,255,.22);
 }
 .skills-label::after{
   content:'';display:block;
   width:50%;height:1px;
-  background:var(--grid-line);
-  margin:8px auto 0;
+  background:linear-gradient(90deg,transparent,var(--grid-line),transparent);
+  margin:6px auto 0;
 }
 .skills-row{
-  display:flex;gap:24px;justify-content:center;
+  display:flex;gap:clamp(18px,2.8vmin,38px);justify-content:center;
   perspective:600px;
-  margin-top:10px;
+  margin-top:13px;
+  position:relative;
+}
+.skills-row::before{
+  content:'';position:absolute;
+  left:50%;top:50%;
+  width:calc(100% + 70px);height:calc(var(--skill-size) + 44px);
+  transform:translate(-50%,-44%) perspective(620px) rotateX(64deg);
+  border:1px solid rgba(255,255,255,.08);
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 1px,transparent 1px 42px),
+    linear-gradient(90deg,transparent,rgba(166,235,255,.055),transparent);
+  opacity:.38;
+  pointer-events:none;
 }
 .skill-box{
-  width:64px;height:64px;
+  width:var(--skill-size);height:var(--skill-size);
   position:relative;
   transform-style:preserve-3d;
-  transform:perspective(600px) rotateX(-10deg) rotateY(0deg);
+  --skill-ry:0deg;
+  --skill-hover-ry:0deg;
+  transform:perspective(600px) rotateX(-10deg) rotateY(var(--skill-ry));
   transition:transform .3s;
+  filter:drop-shadow(0 18px 24px rgba(0,0,0,.34));
 }
+.skill-box:nth-child(1){--skill-ry:-14deg;--skill-hover-ry:-7deg}
+.skill-box:nth-child(2){--skill-ry:-5deg;--skill-hover-ry:-4deg}
+.skill-box:nth-child(3){--skill-ry:5deg;--skill-hover-ry:4deg}
+.skill-box:nth-child(4){--skill-ry:14deg;--skill-hover-ry:7deg}
 .skill-box:hover{
-  transform:perspective(600px) rotateX(-10deg) rotateY(8deg) scale(1.06);
+  transform:perspective(600px) rotateX(-10deg) rotateY(calc(var(--skill-ry) + var(--skill-hover-ry))) scale(1.06);
+}
+@media(hover:none){
+  .skill-box:active{
+    transform:perspective(600px) rotateX(-10deg) rotateY(calc(var(--skill-ry) + var(--skill-hover-ry))) scale(1.04);
+  }
 }
 .skill-face{
   position:absolute;
-  border:1.5px solid var(--muted);
-  background:rgba(255,255,255,.03);
+  border:1.5px solid rgba(232,242,250,.78);
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.065),rgba(0,0,0,.08) 56%,rgba(166,235,255,.028)),
+    rgba(255,255,255,.03);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.035);
 }
 .skill-face.front{
-  width:64px;height:64px;
-  transform:translateZ(8px);
+  width:var(--skill-size);height:var(--skill-size);
+  transform:translateZ(var(--skill-depth));
+}
+.skill-face.front::before,
+.skill-face.front::after{
+  content:'';position:absolute;pointer-events:none;
+}
+.skill-face.front::before{
+  inset:12%;
+  border:1px solid rgba(255,255,255,.20);
+  background:
+    linear-gradient(135deg,rgba(255,255,255,.08),transparent 42%),
+    radial-gradient(circle at 50% 50%,rgba(166,235,255,.055),transparent 64%);
+}
+.skill-face.front::after{
+  left:14%;right:14%;bottom:12%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.44),transparent);
+  box-shadow:0 -28px 0 rgba(255,255,255,.05);
+  opacity:.66;
 }
 .skill-face.back{
-  width:64px;height:64px;
-  transform:translateZ(-8px);
+  width:var(--skill-size);height:var(--skill-size);
+  transform:translateZ(calc(0px - var(--skill-depth)));
 }
 .skill-face.top{
-  width:64px;height:16px;
-  transform:rotateX(90deg) translateZ(8px);
+  width:var(--skill-size);height:20px;
+  transform:rotateX(90deg) translateZ(var(--skill-depth));
   transform-origin:top center;
   border-bottom:none;
 }
 .skill-face.bottom{
-  width:64px;height:16px;
-  transform:rotateX(-90deg) translateZ(56px);
+  width:var(--skill-size);height:20px;
+  transform:rotateX(-90deg) translateZ(calc(var(--skill-size) - 20px + var(--skill-depth)));
   transform-origin:bottom center;
   border-top:none;
 }
 .skill-face.left{
-  width:16px;height:64px;
-  transform:rotateY(-90deg) translateZ(8px);
+  width:20px;height:var(--skill-size);
+  transform:rotateY(-90deg) translateZ(var(--skill-depth));
   transform-origin:left center;
   border-right:none;
 }
 .skill-face.right{
-  width:16px;height:64px;
-  transform:rotateY(90deg) translateZ(56px);
+  width:20px;height:var(--skill-size);
+  transform:rotateY(90deg) translateZ(calc(var(--skill-size) - 20px + var(--skill-depth)));
   transform-origin:right center;
   border-left:none;
 }
 
-/* ========== CORNER DECORATIONS ========== */
+/* ========== DECORATIONS ========== */
 .corner-mark{
   position:fixed;font-size:9px;letter-spacing:2px;
-  color:rgba(255,255,255,.22);z-index:10;
+  color:rgba(222,238,248,.20);z-index:10;
+  text-shadow:0 0 8px rgba(166,235,255,.10);
 }
 .corner-mark.tl{top:8px;left:12px}
 .corner-mark.tr{top:8px;right:12px}
 .corner-mark.bl{bottom:8px;left:12px}
 .corner-mark.br{bottom:8px;right:12px}
-
-/* ========== VANISHING-POINT GUIDE LINES ========== */
 .vp-lines{
   position:fixed;top:0;left:0;width:100%;height:100%;
-  pointer-events:none;z-index:0;
-  opacity:.05;
+  pointer-events:none;z-index:0;opacity:.055;
 }
 .vp-lines line{stroke:#ffffff;stroke-width:1}
-
-/* ========== TITLE ========== */
 .title-bar{
   position:fixed;top:6px;left:50%;transform:translateX(-50%);
-  font-size:11px;letter-spacing:6px;color:rgba(255,255,255,.35);
+  font-size:11px;letter-spacing:7px;color:rgba(232,242,250,.32);
   z-index:10;
+  text-shadow:0 0 14px rgba(166,235,255,.12);
+  white-space:nowrap;
 }
+.title-bar::before,
+.title-bar::after{
+  content:'';position:absolute;top:50%;width:84px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.18));
+}
+.title-bar::before{right:calc(100% + 18px)}
+.title-bar::after{left:calc(100% + 18px);transform:scaleX(-1)}
 
 /* ========== RESPONSIVE ========== */
 @media(max-width:900px){
-  .game-shell{
-    grid-template-columns:12% 1fr 12%;
-  }
-  .board{width:220px;height:220px}
-  .cell{font-size:17px}
-  .skill-box{width:50px;height:50px}
-  .skill-face.front,.skill-face.back{width:50px;height:50px}
-  .skill-face.top,.skill-face.bottom{width:50px;height:12px}
-  .skill-face.left,.skill-face.right{width:12px;height:50px}
-  .enemy-cube{width:40px;height:40px}
-  .enemies-row{gap:18px}
-  .trapezoid-bar{height:50vh}
+  .game-shell{grid-template-columns:minmax(86px,16vw) 1fr minmax(86px,16vw)}
+  .bar-container{width:clamp(48px,6vw,68px);height:clamp(320px,52vh,520px)}
+  .trapezoid-bar{height:100%}
+  :root{--board-size:clamp(240px,48vmin,460px);--skill-size:clamp(66px,8.8vmin,96px);--board-depth:12px;--board-side:24px}
 }
 @media(max-width:600px){
+  .game-shell{grid-template-columns:minmax(42px,13vw) 1fr minmax(42px,13vw)}
+  .bar-label{letter-spacing:2px;font-size:9px}
+  .bar-container{width:clamp(32px,8vw,48px);height:42vh}
+  .trapezoid-bar{height:100%;padding:4px 2px}
+  .enemy-cube{width:38px;height:38px}
+  .enemy-row{gap:10px}
+  .title-bar{font-size:9px;letter-spacing:4px}
+  .title-bar::before,
+  .title-bar::after{width:34px}
+  :root{--board-size:clamp(200px,50vmin,330px);--skill-size:clamp(54px,8.8vmin,78px);--board-depth:10px;--board-side:20px}
+}
+@media(pointer:coarse) and (orientation:portrait){
   .game-shell{
-    grid-template-columns:10% 1fr 10%;
+    grid-template-columns:12% 1fr 12%;
+    grid-template-rows:24vh 48vh 28vh;
   }
-  .board{width:170px;height:170px}
-  .cell{font-size:14px}
-  .trapezoid-bar{height:42vh}
-  .enemies-row{gap:12px}
-  .skills-row{gap:14px}
+  .enemies-area{padding:34px 0 8px}
+  .enemies-grid{gap:8px;transform:perspective(900px) rotateX(12deg)}
+  .enemy-row{gap:clamp(8px,3vw,18px)}
+  .enemy-row.row-mid{gap:clamp(10px,3.4vw,22px)}
+  .enemy-row.row-bot{gap:clamp(12px,4vw,26px)}
+  .enemy-cube{width:36px;height:36px}
+  .enemy-cube::before,
+  .enemy-cube::after{width:36px;height:36px}
+  .hp-area{padding:8px 12px 8px 4px}
+  .shield-area{padding:8px 4px 8px 12px}
+  .bar-container{width:clamp(30px,8vw,46px);height:42vh}
+  .board-area{padding-top:0;align-items:flex-start}
+  .skills-area{padding:0 0 24px;justify-content:flex-start}
+  .skills-label::after{width:72%}
+  .skills-row{
+    gap:clamp(10px,3vw,18px);
+    margin-top:14px;
+    max-width:92vw;
+  }
+  .skill-box:nth-child(1){--skill-ry:-10deg;--skill-hover-ry:-5deg}
+  .skill-box:nth-child(2){--skill-ry:-4deg;--skill-hover-ry:-3deg}
+  .skill-box:nth-child(3){--skill-ry:4deg;--skill-hover-ry:3deg}
+  .skill-box:nth-child(4){--skill-ry:10deg;--skill-hover-ry:5deg}
+  :root{
+    --board-size:clamp(230px,74vw,390px);
+    --skill-size:clamp(62px,18vw,92px);
+    --board-depth:9px;
+    --board-side:18px;
+  }
 }
 </style>
 </head>
@@ -326,111 +1094,107 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
   <line x1="960" y1="0" x2="1600" y2="1080"/>
 </svg>
 
-<!-- Title -->
 <div class="title-bar">2 0 4 8 &nbsp; R O G U E</div>
+<div class="global-ripple-layer" id="globalRippleLayer"></div>
 
-<!-- Corner marks -->
 <span class="corner-mark tl">SYS://ROGUE</span>
-<span class="corner-mark tr">v0.1.0</span>
+<span class="corner-mark tr">v0.2.0</span>
 <span class="corner-mark bl">WIRE</span>
 <span class="corner-mark br">FRAME</span>
 
 <!-- ==================== MAIN SHELL ==================== -->
 <div class="game-shell">
 
-  <!-- ===== TOP: ENEMIES ===== -->
-  <div class="enemies-area">
-    <div class="enemies-row">
-      <div class="enemy-unit">
-        <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:80%"></div></div>
-        <div class="enemy-cube"></div>
-        <span class="enemy-label">E-01</span>
-      </div>
-      <div class="enemy-unit">
-        <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:55%"></div></div>
-        <div class="enemy-cube"></div>
-        <span class="enemy-label">E-02</span>
-      </div>
-      <div class="enemy-unit">
-        <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:100%"></div></div>
-        <div class="enemy-cube"></div>
-        <span class="enemy-label">E-03</span>
-      </div>
-      <div class="enemy-unit">
-        <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:40%"></div></div>
-        <div class="enemy-cube"></div>
-        <span class="enemy-label">E-04</span>
-      </div>
-      <div class="enemy-unit">
-        <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:90%"></div></div>
-        <div class="enemy-cube"></div>
-        <span class="enemy-label">E-05</span>
-      </div>
-    </div>
-  </div>
+  <!-- ===== TOP: ENEMIES (3 rows x 3) ===== -->
+  <section class="enemies-area">
+    <div class="enemies-grid" id="enemiesGrid"></div>
+  </section>
 
-  <!-- ===== LEFT: HP ===== -->
-  <div class="hp-area">
+  <!-- ===== LEFT: HP (perspective-aligned trapezoid) ===== -->
+  <section class="hp-area">
     <div class="bar-label">HP</div>
-    <div class="trapezoid-bar" id="hpBar">
-      <svg class="trapezoid-border" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <polygon points="18,0 82,0 100,100 0,100" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
-      </svg>
-      <div class="segment filled-bright"></div>
-      <div class="segment filled-bright"></div>
-      <div class="segment filled-bright"></div>
-      <div class="segment filled-bright"></div>
-      <div class="segment filled-bright"></div>
-      <div class="segment filled"></div>
-      <div class="segment filled"></div>
-      <div class="segment"></div>
+    <div class="bar-container bar-left" id="hpContainer">
+      <div class="trapezoid-bar" id="hpBar">
+        <div class="bar-ghost-fill" id="hpGhostFill"></div>
+        <div class="bar-live-fill" id="hpLiveFill"></div>
+        <svg class="trapezoid-border" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <polygon points="0,0 100,0 66,100 34,100" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>
+        </svg>
+        <div class="segment filled-bright"></div>
+        <div class="segment filled-bright"></div>
+        <div class="segment filled-bright"></div>
+        <div class="segment filled-bright"></div>
+        <div class="segment filled-bright"></div>
+        <div class="segment filled"></div>
+        <div class="segment filled"></div>
+        <div class="segment"></div>
+      </div>
+      <div class="bar-value" id="hpValue">100/100</div>
     </div>
-  </div>
+  </section>
 
   <!-- ===== CENTER: 2048 BOARD ===== -->
-  <div class="board-area">
-    <div class="board-wrapper">
+  <section class="board-area">
+    <div class="board-wrapper" id="boardWrapper">
+      <div class="turn-meter" id="turnMeter"></div>
       <div class="board" id="board">
-        <div class="cell has-value val-2">2</div>
-        <div class="cell"></div>
-        <div class="cell"></div>
-        <div class="cell has-value val-4">4</div>
-        <div class="cell"></div>
-        <div class="cell has-value val-2">2</div>
-        <div class="cell"></div>
-        <div class="cell"></div>
-        <div class="cell"></div>
-        <div class="cell"></div>
-        <div class="cell has-value val-8">8</div>
-        <div class="cell"></div>
-        <div class="cell has-value val-4">4</div>
-        <div class="cell"></div>
-        <div class="cell"></div>
-        <div class="cell has-value val-2">2</div>
+        <div class="board-face front">
+          <div class="combo-grid" id="comboGrid"></div>
+          <div class="combo-type-flash" id="comboTypeFlash"></div>
+          <div class="combo-rating" id="comboRating">C</div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="tile-layer" id="tileLayer"></div>
+        </div>
+        <div class="board-face back"></div>
+        <div class="board-face top"></div>
+        <div class="board-face bottom"></div>
+        <div class="board-face left"></div>
+        <div class="board-face right"></div>
       </div>
+      <div class="board-ripple" id="boardRipple"></div>
     </div>
-  </div>
+  </section>
 
-  <!-- ===== RIGHT: SHIELD ===== -->
-  <div class="shield-area">
-    <div class="bar-label">SHIELD</div>
-    <div class="trapezoid-bar" id="shieldBar">
-      <svg class="trapezoid-border" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <polygon points="0,0 100,0 82,100 18,100" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
-      </svg>
-      <div class="segment filled-bright"></div>
-      <div class="segment filled-bright"></div>
-      <div class="segment filled-bright"></div>
-      <div class="segment filled"></div>
-      <div class="segment filled"></div>
-      <div class="segment"></div>
-      <div class="segment"></div>
-      <div class="segment"></div>
+  <!-- ===== RIGHT: ENERGY (perspective-aligned trapezoid) ===== -->
+  <section class="shield-area">
+    <div class="bar-label">ENERGY</div>
+    <div class="bar-container bar-right" id="shieldContainer">
+      <div class="trapezoid-bar" id="shieldBar">
+        <div class="bar-ghost-fill" id="energyGhostFill"></div>
+        <div class="bar-live-fill" id="energyLiveFill"></div>
+        <svg class="trapezoid-border" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <polygon points="0,0 100,0 66,100 34,100" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>
+        </svg>
+        <div class="segment filled-bright"></div>
+        <div class="segment filled-bright"></div>
+        <div class="segment filled-bright"></div>
+        <div class="segment filled"></div>
+        <div class="segment filled"></div>
+        <div class="segment"></div>
+        <div class="segment"></div>
+        <div class="segment"></div>
+      </div>
+      <div class="bar-value" id="energyValue">0/100</div>
     </div>
-  </div>
+  </section>
 
   <!-- ===== BOTTOM: SKILLS ===== -->
-  <div class="skills-area">
+  <section class="skills-area">
     <div class="skills-label">SKILLS</div>
     <div class="skills-row">
       <div class="skill-box">
@@ -466,9 +1230,761 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
         <div class="skill-face right"></div>
       </div>
     </div>
-  </div>
+  </section>
 
 </div>
 
+<script>
+(function(){
+  var root = document.documentElement;
+  var GRID_SIZE = 4;
+  var boardState = Array(GRID_SIZE * GRID_SIZE).fill(null);
+  var enemies = [];
+  var gameState = 'PLAY';
+  var tileId = 0;
+  var tileMetrics = {size:0,gap:0,padX:0,padY:0};
+  var comboState = {streak:0,last:null};
+  var playerHp = 100;
+  var playerMaxHp = 100;
+  var energy = 0;
+  var energyMax = 100;
+  var comboMeter = 0;
+  var comboRating = 'C';
+  var turnProgress = 0;
+  var turnTotal = 5;
+  var boardDamageMultiplier = {default:1};
+  var skillDamageMultiplier = 1;
+  var relicDamageMultiplier = 1;
+  var enemyRows = [
+    {className:'row-top', prefix:'A', hpRange:[18,32]},
+    {className:'row-mid', prefix:'B', hpRange:[34,58]},
+    {className:'row-bot', prefix:'C', hpRange:[60,96]}
+  ];
+  var enemyHpSamples = [1,.7,.5,.3,.1];
+
+  function syncPerspective(){
+    var rx = parseFloat(getComputedStyle(root).getPropertyValue('--board-rotateX')) || 45;
+    var tilt = rx * 0.31;
+    root.style.setProperty('--bar-tilt', tilt + 'deg');
+  }
+
+  syncPerspective();
+
+  window.addEventListener('resize', syncPerspective);
+
+  root.addEventListener('perspectiveChange', syncPerspective);
+
+  window.updateBoardPerspective = function(rotateX, perspective){
+    if(rotateX !== undefined) root.style.setProperty('--board-rotateX', rotateX + 'deg');
+    if(perspective !== undefined) root.style.setProperty('--board-perspective', perspective + 'px');
+    syncPerspective();
+  };
+
+  var boardWrapper = document.getElementById('boardWrapper');
+  var boardFront = document.querySelector('.board-face.front');
+  var tileLayer = document.getElementById('tileLayer');
+  var boardRipple = document.getElementById('boardRipple');
+  var globalRippleLayer = document.getElementById('globalRippleLayer');
+  var comboTypeFlash = document.getElementById('comboTypeFlash');
+  var comboRatingEl = document.getElementById('comboRating');
+  var comboGrid = document.getElementById('comboGrid');
+  var turnMeter = document.getElementById('turnMeter');
+  var hpBar = document.getElementById('hpBar');
+  var shieldBar = document.getElementById('shieldBar');
+  var hpContainer = document.getElementById('hpContainer');
+  var shieldContainer = document.getElementById('shieldContainer');
+  var hpLiveFill = document.getElementById('hpLiveFill');
+  var hpGhostFill = document.getElementById('hpGhostFill');
+  var energyLiveFill = document.getElementById('energyLiveFill');
+  var energyGhostFill = document.getElementById('energyGhostFill');
+  var hpValue = document.getElementById('hpValue');
+  var energyValue = document.getElementById('energyValue');
+  var enemiesGrid = document.getElementById('enemiesGrid');
+  var shakeTimer;
+  var rippleTimer;
+  var globalRippleTimer;
+  var comboDecayTimer;
+  var directionKeys = {
+    ArrowLeft:0,
+    a:0,
+    A:0,
+    ArrowUp:1,
+    w:1,
+    W:1,
+    ArrowRight:2,
+    d:2,
+    D:2,
+    ArrowDown:3,
+    s:3,
+    S:3
+  };
+  var directionNames = ['left','up','right','down'];
+
+  function pulseBoard(direction){
+    if(!boardWrapper) return;
+    var className = 'shake-' + direction;
+    boardWrapper.classList.remove('shake-up','shake-down','shake-left','shake-right');
+    void boardWrapper.offsetWidth;
+    boardWrapper.classList.add(className);
+    clearTimeout(shakeTimer);
+    shakeTimer = setTimeout(function(){
+      boardWrapper.classList.remove(className);
+    },260);
+    if(boardRipple){
+      var rippleName = 'ripple-' + direction;
+      boardRipple.classList.remove('ripple-up','ripple-down','ripple-left','ripple-right');
+      void boardRipple.offsetWidth;
+      boardRipple.classList.add(rippleName);
+      clearTimeout(rippleTimer);
+      rippleTimer = setTimeout(function(){
+        boardRipple.classList.remove(rippleName);
+      },360);
+    }
+    pulseGlobalRipple(direction);
+  }
+
+  function pulseGlobalRipple(direction){
+    if(!globalRippleLayer || !boardWrapper) return;
+    var rect = boardWrapper.getBoundingClientRect();
+    globalRippleLayer.style.left = rect.left + 'px';
+    globalRippleLayer.style.top = rect.top + 'px';
+    globalRippleLayer.style.width = rect.width + 'px';
+    globalRippleLayer.style.height = rect.height + 'px';
+    var rippleName = 'ripple-' + direction;
+    globalRippleLayer.classList.remove('ripple-up','ripple-down','ripple-left','ripple-right');
+    void globalRippleLayer.offsetWidth;
+    globalRippleLayer.classList.add(rippleName);
+    clearTimeout(globalRippleTimer);
+    globalRippleTimer = setTimeout(function(){
+      globalRippleLayer.classList.remove(rippleName);
+    },460);
+  }
+
+  function randomInt(min, max){
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function syncEnemyHpTextWidth(enemy){
+    if(!enemy || !enemy.cube) return;
+    enemy.cube.style.setProperty('--enemy-hp-width', enemy.cube.getBoundingClientRect().width + 'px');
+  }
+
+  function updateEnemyHp(enemy, hp){
+    enemy.hp = Math.max(0, Math.min(enemy.maxHp, hp));
+    var percent = enemy.maxHp ? (enemy.hp / enemy.maxHp) * 100 : 0;
+    var label = Math.round(enemy.hp) + '/' + enemy.maxHp;
+    enemy.fill.style.width = percent + '%';
+    enemy.fillText.style.width = percent + '%';
+    enemy.textSpan.textContent = label;
+    enemy.fillTextSpan.textContent = label;
+    syncEnemyHpTextWidth(enemy);
+  }
+
+  function createEnemy(rowInfo, index){
+    var maxHp = randomInt(rowInfo.hpRange[0], rowInfo.hpRange[1]);
+    var hpRatio = enemyHpSamples[Math.floor(Math.random() * enemyHpSamples.length)];
+    var unit = document.createElement('div');
+    unit.className = 'enemy-unit';
+
+    var hpFill = document.createElement('div');
+    hpFill.className = 'enemy-hp-fill';
+    var hpText = document.createElement('div');
+    hpText.className = 'enemy-hp-text';
+    var hpTextSpan = document.createElement('span');
+    hpText.appendChild(hpTextSpan);
+    var hpFillText = document.createElement('div');
+    hpFillText.className = 'enemy-hp-text-fill';
+    var hpFillTextSpan = document.createElement('span');
+    hpFillText.appendChild(hpFillTextSpan);
+    var cube = document.createElement('div');
+    cube.className = 'enemy-cube';
+    cube.appendChild(hpFill);
+    cube.appendChild(hpText);
+    cube.appendChild(hpFillText);
+
+    var label = document.createElement('span');
+    label.className = 'enemy-label';
+    label.textContent = rowInfo.prefix + '-' + String(index + 1).padStart(2, '0');
+    var attack = document.createElement('div');
+    attack.className = 'enemy-atk';
+
+    unit.appendChild(cube);
+    unit.appendChild(label);
+    unit.appendChild(attack);
+
+    var enemy = {
+      row:rowInfo.prefix,
+      hp:0,
+      maxHp:maxHp,
+      attack:randomInt(rowInfo.hpRange[0] / 6, rowInfo.hpRange[1] / 5),
+      dead:false,
+      unit:unit,
+      cube:cube,
+      attackEl:attack,
+      fill:hpFill,
+      text:hpText,
+      textSpan:hpTextSpan,
+      fillText:hpFillText,
+      fillTextSpan:hpFillTextSpan
+    };
+    updateEnemyHp(enemy, Math.round(maxHp * hpRatio));
+    return enemy;
+  }
+
+  function generateEnemies(rowCounts){
+    if(!enemiesGrid) return;
+    enemiesGrid.innerHTML = '';
+    enemies = [];
+    enemyRows.forEach(function(rowInfo, rowIndex){
+      var row = document.createElement('div');
+      row.className = 'enemy-row ' + rowInfo.className;
+      var count = rowCounts && rowCounts[rowIndex] ? rowCounts[rowIndex] : randomInt(1, 3);
+      for(var i = 0; i < count; i++){
+        var enemy = createEnemy(rowInfo, i);
+        enemies.push(enemy);
+        row.appendChild(enemy.unit);
+      }
+      enemiesGrid.appendChild(row);
+    });
+    requestAnimationFrame(function(){
+      enemies.forEach(syncEnemyHpTextWidth);
+    });
+    updateEnemyAttackLabels();
+    updateTurnMeter();
+  }
+
+  function getFrontActiveEnemies(){
+    var rows = ['C','B','A'];
+    for(var i = 0; i < rows.length; i++){
+      var active = enemies.filter(function(enemy){
+        return enemy.row === rows[i] && !enemy.dead && enemy.hp > 0;
+      });
+      if(active.length) return active;
+    }
+    return [];
+  }
+
+  function updateEnemyAttackLabels(){
+    var front = getFrontActiveEnemies();
+    enemies.forEach(function(enemy){
+      if(!enemy.attackEl) return;
+      enemy.attackEl.textContent = front.indexOf(enemy) >= 0 ? 'ATK ' + enemy.attack : '';
+    });
+  }
+
+  function renderValueBar(live, ghost, value, max){
+    var percent = max ? Math.max(0, Math.min(100, value / max * 100)) : 0;
+    if(live) live.style.height = percent + '%';
+    if(ghost){
+      if(parseFloat(ghost.style.height || '100') > percent){
+        setTimeout(function(){ ghost.style.height = percent + '%'; },500);
+      }else{
+        ghost.style.height = percent + '%';
+      }
+    }
+  }
+
+  function updateBars(){
+    renderValueBar(hpLiveFill, hpGhostFill, playerHp, playerMaxHp);
+    renderValueBar(energyLiveFill, energyGhostFill, energy, energyMax);
+    if(hpValue) hpValue.textContent = Math.round(playerHp) + '/' + playerMaxHp;
+    if(energyValue) energyValue.textContent = Math.round(energy) + '/' + energyMax;
+    if(shieldContainer) shieldContainer.classList.toggle('energy-full', energy >= energyMax);
+  }
+
+  function updateTurnMeter(){
+    if(!turnMeter) return;
+    turnMeter.style.setProperty('--turn-total', turnTotal);
+    turnMeter.innerHTML = '';
+    for(var i = 0; i < turnTotal; i++){
+      var segment = document.createElement('div');
+      segment.className = 'turn-segment' + (i < turnProgress ? ' filled' : '');
+      turnMeter.appendChild(segment);
+    }
+    turnMeter.classList.toggle('is-full', turnProgress >= turnTotal);
+  }
+
+  function comboLevel(score){
+    if(score >= 155) return 'SSS';
+    if(score >= 115) return 'SS';
+    if(score >= 80) return 'S';
+    if(score >= 50) return 'A';
+    if(score >= 25) return 'B';
+    return 'C';
+  }
+
+  function comboMultiplier(){
+    return {C:1,B:1.12,A:1.28,S:1.55,SS:1.9,SSS:2.35}[comboRating] || 1;
+  }
+
+  function updateComboVisual(kind){
+    comboRating = comboLevel(comboMeter);
+    if(comboRatingEl){
+      var previous = comboRatingEl.textContent || 'C';
+      comboRatingEl.textContent = comboRating;
+      if(previous !== comboRating){
+        comboRatingEl.classList.remove('level-up');
+        void comboRatingEl.offsetWidth;
+        comboRatingEl.classList.add('level-up');
+      }
+    }
+    if(comboGrid){
+      var level = Math.min(1, comboMeter / 160);
+      comboGrid.style.setProperty('--combo-grid-opacity', (.2 + level * .48).toFixed(2));
+      comboGrid.style.setProperty('--combo-grid-alpha', (.10 + level * .30).toFixed(2));
+      comboGrid.style.setProperty('--combo-grid-glow', Math.round(level * 18) + 'px');
+      comboGrid.classList.toggle('sss', comboRating === 'SSS');
+    }
+    if(kind && comboTypeFlash){
+      comboTypeFlash.textContent = kind;
+      comboTypeFlash.classList.remove('show');
+      void comboTypeFlash.offsetWidth;
+      comboTypeFlash.classList.add('show');
+    }
+  }
+
+  function addEnergy(amount){
+    energy = Math.min(energyMax, energy + amount);
+    updateBars();
+  }
+
+  function drainCombo(){
+    comboMeter = Math.max(0, comboMeter - Math.max(0.45, comboMeter / 180));
+    updateComboVisual();
+    if(comboRating !== 'C') addEnergy({B:.05,A:.08,S:.13,SS:.2,SSS:.32}[comboRating] || 0);
+  }
+
+  comboDecayTimer = setInterval(drainCombo, 220);
+
+  function updateTileMetrics(){
+    if(!boardFront) return;
+    var style = getComputedStyle(boardFront);
+    var gap = parseFloat(style.columnGap) || 0;
+    var padLeft = parseFloat(style.paddingLeft) || 0;
+    var padRight = parseFloat(style.paddingRight) || 0;
+    var padTop = parseFloat(style.paddingTop) || 0;
+    var padBottom = parseFloat(style.paddingBottom) || 0;
+    var width = boardFront.clientWidth - padLeft - padRight;
+    var height = boardFront.clientHeight - padTop - padBottom;
+    tileMetrics = {
+      size:Math.min((width - gap * 3) / 4, (height - gap * 3) / 4),
+      gap:gap,
+      padX:padLeft,
+      padY:padTop
+    };
+    boardState.forEach(function(tile){
+      if(tile) updateTilePosition(tile.element, tile.idx);
+    });
+  }
+
+  function updateTilePosition(element, idx){
+    var x = idx % GRID_SIZE;
+    var y = Math.floor(idx / GRID_SIZE);
+    var step = tileMetrics.size + tileMetrics.gap;
+    element.style.width = tileMetrics.size + 'px';
+    element.style.height = tileMetrics.size + 'px';
+    element.style.transform = 'translate3d(' + (tileMetrics.padX + x * step) + 'px,' + (tileMetrics.padY + y * step) + 'px,0)';
+  }
+
+  function tileClass(value){
+    return 'tile-inner val-' + Math.min(value, 2048);
+  }
+
+  function createTileElement(idx, value){
+    var tile = document.createElement('div');
+    tile.className = 'tile new';
+    updateTilePosition(tile, idx);
+
+    var inner = document.createElement('div');
+    inner.className = tileClass(value);
+    inner.textContent = value;
+    tile.appendChild(inner);
+    tileLayer.appendChild(tile);
+    setTimeout(function(){
+      tile.classList.remove('new');
+    },200);
+    return tile;
+  }
+
+  function addTile(){
+    var empty = [];
+    boardState.forEach(function(tile, idx){
+      if(tile === null) empty.push(idx);
+    });
+    if(empty.length === 0) return false;
+    var idx = empty[Math.floor(Math.random() * empty.length)];
+    var value = Math.random() < .9 ? 2 : 4;
+    boardState[idx] = {
+      id:++tileId,
+      idx:idx,
+      value:value,
+      element:createTileElement(idx, value)
+    };
+    return true;
+  }
+
+  function updateMergedTile(tile){
+    var inner = tile.element.querySelector('.tile-inner');
+    inner.textContent = tile.value;
+    inner.className = tileClass(tile.value) + ' merge-anim';
+    setTimeout(function(){
+      inner.classList.remove('merge-anim');
+    },220);
+  }
+
+  function canMove(){
+    if(boardState.some(function(tile){return tile === null})) return true;
+    for(var y = 0; y < GRID_SIZE; y++){
+      for(var x = 0; x < GRID_SIZE; x++){
+        var idx = y * GRID_SIZE + x;
+        var value = boardState[idx].value;
+        if(x < GRID_SIZE - 1 && boardState[idx + 1].value === value) return true;
+        if(y < GRID_SIZE - 1 && boardState[idx + GRID_SIZE].value === value) return true;
+      }
+    }
+    return false;
+  }
+
+  function detectSequenceCombo(values){
+    var powers = {};
+    values.forEach(function(value){
+      powers[value] = true;
+    });
+    var best = 0;
+    Object.keys(powers).map(Number).sort(function(a,b){return a-b}).forEach(function(value){
+      var length = 0;
+      var current = value;
+      while(powers[current]){
+        length++;
+        current *= 2;
+      }
+      if(length > best) best = length;
+    });
+    return best >= 3 ? best : 0;
+  }
+
+  function emitCombo(mergedValues){
+    var mergeCount = mergedValues.length;
+    if(mergeCount){
+      comboState.streak += 1;
+    }else{
+      comboState.streak = 0;
+    }
+    var sequenceLength = detectSequenceCombo(mergedValues);
+    var score =
+      comboState.streak * 10 +
+      Math.max(0, mergeCount - 1) * 25 +
+      (sequenceLength ? sequenceLength * 20 : 0);
+    var kind = '';
+    if(sequenceLength) kind = 'CS';
+    else if(mergeCount > 1) kind = 'CM';
+    else if(comboState.streak > 1) kind = 'CC';
+    comboMeter = Math.min(180, comboMeter + score);
+    comboState.last = {
+      value:score,
+      streak:comboState.streak,
+      mergeCount:mergeCount,
+      sequenceLength:sequenceLength,
+      kind:kind,
+      rating:comboLevel(comboMeter),
+      mergedValues:mergedValues.slice()
+    };
+    window.comboValue = score;
+    window.comboState = comboState.last;
+    window.comboMeter = comboMeter;
+    updateComboVisual(kind);
+    if(typeof window.onComboChange === 'function') window.onComboChange(comboState.last);
+    return comboState.last;
+  }
+
+  function createEnemyDust(enemy){
+    if(!enemy || !enemy.cube) return;
+    var rect = enemy.cube.getBoundingClientRect();
+    for(var i = 0; i < 16; i++){
+      var dust = document.createElement('div');
+      dust.className = 'enemy-dust';
+      dust.style.left = (rect.left + Math.random() * rect.width) + 'px';
+      dust.style.top = (rect.top + Math.random() * rect.height) + 'px';
+      dust.style.setProperty('--dx', (Math.random() * 100 - 50).toFixed(1) + 'px');
+      dust.style.setProperty('--dy', (Math.random() * 80 - 30).toFixed(1) + 'px');
+      document.body.appendChild(dust);
+      setTimeout(function(node){ if(node && node.parentNode) node.parentNode.removeChild(node); },620,dust);
+    }
+  }
+
+  function compactEnemies(){
+    var rowsByName = {A:[],B:[],C:[]};
+    enemies = enemies.filter(function(enemy){
+      return !enemy.dead && enemy.hp > 0;
+    });
+    enemies.forEach(function(enemy){
+      if(rowsByName[enemy.row]) rowsByName[enemy.row].push(enemy);
+    });
+    if(rowsByName.C.length === 0){
+      rowsByName.C = rowsByName.B;
+      rowsByName.C.forEach(function(enemy){ enemy.row = 'C'; });
+      rowsByName.B = rowsByName.A;
+      rowsByName.B.forEach(function(enemy){ enemy.row = 'B'; });
+      rowsByName.A = [];
+    }
+    enemiesGrid.innerHTML = '';
+    enemyRows.forEach(function(rowInfo){
+      var row = document.createElement('div');
+      row.className = 'enemy-row ' + rowInfo.className;
+      rowsByName[rowInfo.prefix].forEach(function(enemy, index){
+        enemy.unit.style.transform = '';
+        var label = enemy.unit.querySelector('.enemy-label');
+        if(label) label.textContent = rowInfo.prefix + '-' + String(index + 1).padStart(2, '0');
+        row.appendChild(enemy.unit);
+      });
+      enemiesGrid.appendChild(row);
+    });
+    enemies = rowsByName.A.concat(rowsByName.B, rowsByName.C);
+    if(enemies.length === 0) generateEnemies();
+    updateEnemyAttackLabels();
+  }
+
+  function damageEnemy(attack){
+    var target = getFrontActiveEnemies()[0];
+    if(!target) return;
+    var damage = Math.max(1, Math.round(
+      attack.value *
+      comboMultiplier() *
+      skillDamageMultiplier *
+      (boardDamageMultiplier.default || 1) *
+      relicDamageMultiplier
+    ));
+    target.unit.classList.remove('is-hit');
+    void target.unit.offsetWidth;
+    target.unit.classList.add('is-hit');
+    setTimeout(function(){ target.unit.classList.remove('is-hit'); },260);
+    updateEnemyHp(target, target.hp - damage);
+    if(target.hp <= 0 && !target.dead){
+      target.dead = true;
+      createEnemyDust(target);
+      target.unit.classList.add('is-dead');
+      setTimeout(compactEnemies,560);
+    }
+    addEnergy(Math.min(16, Math.log2(attack.value) * 2.2));
+  }
+
+  function applyMergeAttacks(attacks){
+    attacks
+      .slice()
+      .sort(function(a,b){return a.idx - b.idx;})
+      .forEach(function(attack, index){
+        setTimeout(function(){ damageEnemy(attack); },index * 150);
+      });
+  }
+
+  function takePlayerDamage(amount){
+    var oldHp = playerHp;
+    playerHp = Math.max(0, playerHp - amount);
+    if(hpGhostFill) hpGhostFill.style.height = (oldHp / playerMaxHp * 100) + '%';
+    updateBars();
+    var heavy = amount >= playerMaxHp * .18;
+    if(hpBar){
+      hpBar.classList.remove('is-hit','is-heavy-hit');
+      void hpBar.offsetWidth;
+      hpBar.classList.add(heavy ? 'is-heavy-hit' : 'is-hit');
+      setTimeout(function(){ hpBar.classList.remove('is-hit','is-heavy-hit'); },520);
+    }
+    pulseBoard('down');
+  }
+
+  function launchEnemyAttacks(){
+    var front = getFrontActiveEnemies();
+    if(front.length === 0) return;
+    var total = 0;
+    front.forEach(function(enemy, index){
+      total += enemy.attack;
+      if(enemy.attackEl){
+        setTimeout(function(){
+          enemy.attackEl.classList.remove('is-launching');
+          void enemy.attackEl.offsetWidth;
+          enemy.attackEl.classList.add('is-launching');
+        },index * 110);
+      }
+    });
+    setTimeout(function(){
+      takePlayerDamage(total);
+      updateEnemyAttackLabels();
+    },Math.max(240, front.length * 110 + 180));
+  }
+
+  function advanceTurn(){
+    turnProgress += 1;
+    updateTurnMeter();
+    if(turnProgress < turnTotal) return;
+    setTimeout(function(){
+      launchEnemyAttacks();
+      turnProgress = 0;
+      updateTurnMeter();
+    },320);
+  }
+
+  function move(direction){
+    if(gameState !== 'PLAY') return;
+    updateTileMetrics();
+
+    var vectors = [{x:-1,y:0},{x:0,y:-1},{x:1,y:0},{x:0,y:1}];
+    var vector = vectors[direction];
+    var xs = vector.x > 0 ? [3,2,1,0] : [0,1,2,3];
+    var ys = vector.y > 0 ? [3,2,1,0] : [0,1,2,3];
+    var mergedIds = {};
+    var mergedValues = [];
+    var mergeAttacks = [];
+    var moved = false;
+
+    ys.forEach(function(y){
+      xs.forEach(function(x){
+        var idx = y * GRID_SIZE + x;
+        var tile = boardState[idx];
+        if(!tile) return;
+
+        var targetIdx = idx;
+        var currX = x;
+        var currY = y;
+        var mergeTarget = null;
+        boardState[idx] = null;
+
+        while(true){
+          var nextX = currX + vector.x;
+          var nextY = currY + vector.y;
+          if(nextX < 0 || nextX >= GRID_SIZE || nextY < 0 || nextY >= GRID_SIZE) break;
+
+          var nextIdx = nextY * GRID_SIZE + nextX;
+          var target = boardState[nextIdx];
+          if(!target){
+            targetIdx = nextIdx;
+            currX = nextX;
+            currY = nextY;
+            continue;
+          }
+          if(target.value === tile.value && !mergedIds[target.id]){
+            mergeTarget = target;
+            targetIdx = nextIdx;
+          }
+          break;
+        }
+
+        if(mergeTarget){
+          moved = true;
+          tile.element.style.zIndex = '20';
+          updateTilePosition(tile.element, targetIdx);
+          mergeTarget.value *= 2;
+          mergedValues.push(mergeTarget.value);
+          mergeAttacks.push({value:mergeTarget.value,idx:targetIdx});
+          mergedIds[mergeTarget.id] = true;
+          setTimeout(function(){
+            updateMergedTile(mergeTarget);
+            tile.element.remove();
+          },100);
+          return;
+        }
+
+        boardState[targetIdx] = tile;
+        if(targetIdx !== idx){
+          moved = true;
+          tile.idx = targetIdx;
+          updateTilePosition(tile.element, targetIdx);
+        }
+      });
+    });
+
+    if(!moved) return;
+    emitCombo(mergedValues);
+    applyMergeAttacks(mergeAttacks);
+    gameState = 'ANIM';
+    pulseBoard(directionNames[direction]);
+    setTimeout(function(){
+      addTile();
+      advanceTurn();
+      gameState = canMove() ? 'PLAY' : 'OVER';
+      if(gameState === 'OVER') boardWrapper.classList.add('shake-down');
+    },210);
+  }
+
+  function resetGame(){
+    boardState.forEach(function(tile){
+      if(tile) tile.element.remove();
+    });
+    boardState = Array(GRID_SIZE * GRID_SIZE).fill(null);
+    gameState = 'PLAY';
+    tileId = 0;
+    comboState = {streak:0,last:null};
+    window.comboValue = 0;
+    window.comboState = null;
+    comboMeter = 0;
+    comboRating = 'C';
+    playerHp = playerMaxHp;
+    energy = 0;
+    turnProgress = 0;
+    generateEnemies();
+    updateBars();
+    updateComboVisual();
+    updateTurnMeter();
+    updateTileMetrics();
+    addTile();
+    addTile();
+  }
+
+  window.addEventListener('keydown', function(event){
+    var direction = directionKeys[event.key];
+    if(direction === undefined) return;
+    if(event.key.indexOf('Arrow') === 0) event.preventDefault();
+    move(direction);
+  }, {passive:false});
+
+  var touchStartX = 0;
+  var touchStartY = 0;
+  boardFront.addEventListener('touchstart', function(event){
+    touchStartX = event.touches[0].clientX;
+    touchStartY = event.touches[0].clientY;
+  }, {passive:true});
+
+  boardFront.addEventListener('touchend', function(event){
+    var dx = event.changedTouches[0].clientX - touchStartX;
+    var dy = event.changedTouches[0].clientY - touchStartY;
+    if(Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
+    if(Math.abs(dx) > Math.abs(dy)){
+      move(dx > 0 ? 2 : 0);
+    }else{
+      move(dy > 0 ? 3 : 1);
+    }
+  }, {passive:true});
+
+  window.addEventListener('resize', function(){
+    updateTileMetrics();
+    enemies.forEach(syncEnemyHpTextWidth);
+  });
+  window.generateEnemies = generateEnemies;
+  window.setEnemyHpPercent = function(index, percent){
+    var enemy = enemies[index || 0];
+    if(enemy) updateEnemyHp(enemy, enemy.maxHp * Math.max(0, Math.min(100, percent)) / 100);
+  };
+  window.testEnemyRows = function(a, b, c){
+    generateEnemies([a || 1, b || 2, c || 3]);
+  };
+  window.testEnemyHpValues = function(){
+    var samples = [100, 70, 50, 30, 10, 0];
+    generateEnemies([3, 3, 3]);
+    requestAnimationFrame(function(){
+      samples.forEach(function(percent, index){
+        var enemy = enemies[index];
+        if(enemy) updateEnemyHp(enemy, enemy.maxHp * percent / 100);
+      });
+    });
+  };
+  window.getComboValue = function(){
+    return window.comboValue || 0;
+  };
+  window.getComboState = function(){
+    return window.comboState;
+  };
+  window.reset2048Rogue = resetGame;
+  resetGame();
+})();
+</script>
 </body>
 </html>
