@@ -1,0 +1,302 @@
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#030405;
+  --fg:#f7fbff;
+  --dim:rgba(247,251,255,.10);
+  --accent:rgba(247,251,255,.28);
+  --accent-cold:rgba(166,235,255,.46);
+  --grid-line:rgba(231,244,255,.20);
+  --hairline:rgba(247,251,255,.12);
+  --board-perspective:1100px;
+  --board-rotateX:31deg;
+  --board-depth:16px;
+  --bar-tilt:15deg;
+  --board-size:clamp(280px,51vmin,590px);
+  --skill-size:clamp(78px,9vmin,112px);
+  --skill-depth:12px;
+}
+html,body,#root{
+  width:100%;height:100%;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% -8%,rgba(210,230,255,.15),transparent 32%),
+    radial-gradient(ellipse at 50% 58%,rgba(180,230,255,.07),transparent 34%),
+    linear-gradient(180deg,#111418 0%,var(--bg) 52%,#000 100%);
+  color:var(--fg);
+  font-family:'Courier New',Consolas,monospace;
+}
+
+.game-shell{
+  display:grid;
+  grid-template-columns:minmax(112px,18vw) minmax(320px,1fr) minmax(112px,18vw);
+  grid-template-rows:minmax(180px,26vh) minmax(340px,50vh) minmax(150px,24vh);
+  grid-template-areas:
+    "enemies  enemies  enemies"
+    "hp       board    shield"
+    "skills   skills   skills";
+  width:100vw;height:100vh;
+  position:relative;z-index:1;
+}
+
+/* ===== ENEMIES ===== */
+.enemies-area{
+  grid-area:enemies;
+  display:flex;justify-content:center;align-items:flex-end;
+  padding:42px 0 10px;
+  perspective:900px;
+  position:relative;
+}
+.enemies-grid{
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  transform:perspective(900px) rotateX(15deg);
+  transform-origin:bottom center;
+  position:relative;
+  filter:drop-shadow(0 18px 34px rgba(0,0,0,.42));
+}
+.enemy-row{
+  display:flex;gap:clamp(14px,2.5vmin,32px);justify-content:center;align-items:flex-end;
+}
+.enemy-row.row-top{opacity:.66}
+.enemy-row.row-top .enemy-unit{transform:scale(.7)}
+.enemy-row.row-top .enemy-label{font-size:7px}
+.enemy-row.row-mid{gap:clamp(20px,3.2vmin,42px);opacity:.86}
+.enemy-row.row-mid .enemy-unit{transform:scale(1)}
+.enemy-row.row-mid .enemy-label{font-size:9px}
+.enemy-row.row-bot{gap:clamp(28px,4.2vmin,54px)}
+.enemy-row.row-bot .enemy-unit{transform:scale(1.32)}
+.enemy-row.row-bot .enemy-label{font-size:10px}
+.enemy-unit{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.enemy-atk{
+  min-height:12px;
+  font-size:clamp(7px,1vmin,10px);
+  color:rgba(255,255,255,.72);
+  letter-spacing:.6px;
+}
+.enemy-cube{
+  position:relative;
+  width:52px;height:52px;
+  border:1.5px solid rgba(232,242,250,.82);
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.075),rgba(0,0,0,.16) 44%,rgba(255,255,255,.025)),
+    rgba(0,0,0,.42);
+  overflow:hidden;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.045),
+    0 10px 26px rgba(0,0,0,.34),
+    0 0 18px rgba(173,224,255,.045);
+}
+.enemy-hp-fill{
+  position:absolute;top:0;left:0;height:100%;width:0;
+  z-index:1;
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.98),rgba(214,236,246,.84) 58%,rgba(166,235,255,.68));
+  transition:width .4s;
+  pointer-events:none;
+}
+.enemy-hp-text,
+.enemy-hp-text-fill{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:clamp(7px,1.1vmin,10px);font-weight:700;line-height:1;
+  letter-spacing:.4px;
+  white-space:nowrap;
+  z-index:2;
+  pointer-events:none;
+}
+.enemy-hp-text{color:rgba(0,0,0,.72)}
+.enemy-hp-text-fill{color:#f7fbff}
+.enemy-label{
+  letter-spacing:1.2px;color:rgba(225,238,248,.52);
+  margin-top:1px;
+}
+
+/* ===== HP / SHIELD BARS ===== */
+.hp-area{
+  grid-area:hp;
+  display:flex;flex-direction:column;align-items:flex-end;
+  justify-content:center;
+  padding:10px 24px 10px 8px;
+  perspective:800px;
+}
+.shield-area{
+  grid-area:shield;
+  display:flex;flex-direction:column;align-items:flex-start;
+  justify-content:center;
+  padding:10px 8px 10px 24px;
+  perspective:800px;
+}
+.bar-label{
+  font-size:clamp(10px,1.4vmin,14px);font-weight:700;letter-spacing:3px;
+  color:rgba(247,251,255,.92);margin-bottom:9px;
+  text-align:center;
+  text-shadow:0 0 12px rgba(166,235,255,.22);
+}
+.bar-container{
+  width:clamp(54px,5vw,82px);height:clamp(360px,54vh,620px);
+  position:relative;
+}
+.bar-left{
+  transform:perspective(800px) rotateY(var(--bar-tilt));
+  transform-origin:right center;
+}
+.bar-right{
+  transform:perspective(800px) rotateY(calc(0deg - var(--bar-tilt)));
+  transform-origin:left center;
+}
+.trapezoid-bar{
+  position:relative;
+  width:100%;height:100%;
+  clip-path:polygon(0% 0%,100% 0%,66% 100%,34% 100%);
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.07),transparent 28%,rgba(255,255,255,.045) 100%),
+    linear-gradient(90deg,rgba(166,235,255,.10),transparent 36%,rgba(255,210,160,.055)),
+    var(--dim);
+  display:flex;flex-direction:column-reverse;
+  padding:6px 4px;
+  overflow:hidden;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.08),
+    inset 0 18px 36px rgba(255,255,255,.035),
+    0 26px 52px rgba(0,0,0,.42);
+}
+.bar-ghost-fill,
+.bar-live-fill{
+  position:absolute;
+  left:0;right:0;bottom:0;
+  height:100%;
+  clip-path:inherit;
+  pointer-events:none;
+  transition:height .4s ease;
+}
+.bar-ghost-fill{
+  z-index:0;
+  background:rgba(255,255,255,.09);
+}
+.bar-live-fill{
+  z-index:1;
+  background:
+    linear-gradient(0deg,rgba(247,251,255,.34),rgba(247,251,255,.12)),
+    linear-gradient(90deg,rgba(166,235,255,.14),transparent 58%,rgba(255,210,160,.07));
+}
+.trapezoid-border{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  z-index:3;
+  pointer-events:none;
+}
+.bar-value{
+  margin-top:8px;
+  font-size:clamp(9px,1.2vmin,12px);
+  letter-spacing:1px;
+  color:rgba(228,240,248,.72);
+  text-align:center;
+}
+
+/* ===== BOARD AREA ===== */
+.board-area{
+  grid-area:board;
+  display:flex;justify-content:center;align-items:center;
+  perspective:var(--board-perspective);
+  padding-top:1vh;
+  position:relative;
+}
+.board-overlay{
+  position:absolute;
+  top:0;left:0;right:0;bottom:0;
+  pointer-events:none;
+  z-index:10;
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;
+}
+.turn-meter{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:3px;
+  margin-bottom:8px;
+  position:absolute;
+  top:12%;
+}
+.turn-segment{
+  width:22px;height:7px;
+  border:1px solid rgba(232,242,250,.34);
+  background:rgba(247,251,255,.032);
+}
+.turn-segment.filled{
+  background:linear-gradient(90deg,rgba(247,251,255,.68),rgba(166,235,255,.44));
+  box-shadow:0 0 12px rgba(166,235,255,.18);
+}
+.combo-rating{
+  font-size:32px;font-weight:900;
+  font-family:Arial,Helvetica,sans-serif;
+  color:rgba(247,251,255,.88);
+  text-shadow:0 0 16px rgba(166,235,255,.28);
+  position:absolute;
+  top:20%;
+}
+.game-over{
+  font-size:42px;font-weight:900;
+  color:#cc3344;
+  text-shadow:0 0 20px rgba(255,0,0,.5);
+}
+
+/* ===== SKILLS ===== */
+.skills-area{
+  grid-area:skills;
+  display:flex;flex-direction:column;align-items:center;
+  padding:0 0 32px;
+  position:relative;
+}
+.skills-label{
+  font-size:clamp(10px,1.4vmin,14px);font-weight:700;letter-spacing:3px;
+  color:rgba(247,251,255,.94);margin-bottom:4px;
+  width:100%;text-align:center;
+  text-shadow:0 0 12px rgba(166,235,255,.22);
+}
+.skills-row{
+  display:flex;gap:clamp(18px,2.8vmin,38px);justify-content:center;
+  perspective:600px;
+  margin-top:13px;
+}
+.skill-box{
+  width:var(--skill-size);height:var(--skill-size);
+  position:relative;
+  transform-style:preserve-3d;
+  transform:perspective(600px) rotateX(-10deg);
+}
+.skill-face{
+  position:absolute;
+  border:1.5px solid rgba(232,242,250,.78);
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.065),rgba(0,0,0,.08) 56%,rgba(166,235,255,.028)),
+    rgba(255,255,255,.03);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.035);
+}
+.skill-face.front{
+  width:100%;height:100%;
+  transform:translateZ(var(--skill-depth));
+}
+.skill-face.back{
+  width:100%;height:100%;
+  transform:translateZ(0px) rotateY(180deg);
+}
+.skill-face.top{
+  width:100%;height:var(--skill-depth);
+  transform:rotateX(90deg) translateZ(0px);
+  transform-origin:top center;
+}
+.skill-face.bottom{
+  width:100%;height:var(--skill-depth);
+  transform:rotateX(-90deg) translateZ(calc(var(--skill-size) - var(--skill-depth)));
+  transform-origin:bottom center;
+}
+.skill-face.left{
+  width:var(--skill-depth);height:100%;
+  transform:rotateY(-90deg) translateZ(0px);
+  transform-origin:left center;
+}
+.skill-face.right{
+  width:var(--skill-depth);height:100%;
+  transform:rotateY(90deg) translateZ(calc(var(--skill-size) - var(--skill-depth)));
+  transform-origin:right center;
+}
