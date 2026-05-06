@@ -31,7 +31,7 @@ const TILE_COLORS: Record<number, { color: string; emissive: string; emissiveInt
 export default function Tile({ tile, targetX, targetY, cellSize, isNew, isMerged }: TileProps) {
   const groupRef = useRef<THREE.Group>(null);
   const { startSlide, startPop, startMerge } = useTileAnim(groupRef);
-  const [displayValue, setDisplayValue] = useState(tile.value);
+  const [_displayValue, setDisplayValue] = useState(tile.value);
   const prevTargetRef = useRef({ x: targetX, y: targetY });
   const isFirstRender = useRef(true);
 

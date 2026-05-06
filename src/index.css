@@ -27,21 +27,38 @@ html,body,#root{
 
 .game-shell{
   display:grid;
-  grid-template-columns:minmax(112px,18vw) minmax(320px,1fr) minmax(112px,18vw);
-  grid-template-rows:minmax(180px,26vh) minmax(340px,50vh) minmax(150px,24vh);
+  grid-template-columns:minmax(80px,12vw) minmax(280px,1fr) minmax(80px,12vw);
+  grid-template-rows:minmax(160px,22vh) minmax(320px,48vh) minmax(130px,22vh);
   grid-template-areas:
-    "enemies  enemies  enemies"
-    "hp       board    shield"
-    "skills   skills   skills";
+    "func-left   enemies     func-right"
+    "hp          board       shield"
+    "skills      skills      skills";
   width:100vw;height:100vh;
   position:relative;z-index:1;
+}
+
+/* ===== FUNCTION PANELS ===== */
+.func-panel{
+  position:relative;
+  overflow:hidden;
+}
+.func-panel-inner{
+  position:absolute;
+  inset:8px 4px;
+  border:1px solid var(--hairline);
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.03),transparent 40%,rgba(166,235,255,.02)),
+    rgba(247,251,255,.018);
+  clip-path:polygon(
+    6% 0%, 94% 0%, 100% 100%, 0% 100%
+  );
 }
 
 /* ===== ENEMIES ===== */
 .enemies-area{
   grid-area:enemies;
   display:flex;justify-content:center;align-items:flex-end;
-  padding:42px 0 10px;
+  padding:28px 10px 6px;
   perspective:900px;
   position:relative;
 }
@@ -116,14 +133,14 @@ html,body,#root{
   grid-area:hp;
   display:flex;flex-direction:column;align-items:flex-end;
   justify-content:center;
-  padding:10px 24px 10px 8px;
+  padding:10px 16px 10px 4px;
   perspective:800px;
 }
 .shield-area{
   grid-area:shield;
   display:flex;flex-direction:column;align-items:flex-start;
   justify-content:center;
-  padding:10px 8px 10px 24px;
+  padding:10px 4px 10px 16px;
   perspective:800px;
 }
 .bar-label{
@@ -133,7 +150,7 @@ html,body,#root{
   text-shadow:0 0 12px rgba(166,235,255,.22);
 }
 .bar-container{
-  width:clamp(54px,5vw,82px);height:clamp(360px,54vh,620px);
+  width:clamp(50px,4.8vw,76px);height:clamp(320px,48vh,560px);
   position:relative;
 }
 .bar-left{
@@ -193,14 +210,59 @@ html,body,#root{
   text-align:center;
 }
 
-/* ===== BOARD AREA ===== */
+/* ===== BOARD AREA + WAVE BAR ===== */
 .board-area{
   grid-area:board;
-  display:flex;justify-content:center;align-items:center;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
   perspective:var(--board-perspective);
-  padding-top:1vh;
+  position:relative;
+  padding:4px 8px;
+}
+
+.wave-bar-wrapper{
+  width:100%;
+  max-width:420px;
+  display:flex;justify-content:center;
+  margin-bottom:2px;
+  position:relative;
+  z-index:12;
+}
+.wave-bar-track{
+  width:100%;
+  height:6px;
+  border:1px solid rgba(166,235,255,.28);
+  background:rgba(247,251,255,.04);
+  border-radius:2px;
+  position:relative;
+  overflow:hidden;
+  box-shadow:
+    inset 0 1px 3px rgba(0,0,0,.3),
+    0 0 8px rgba(166,235,255,.08);
+}
+.wave-bar-segments{
+  display:flex;width:100%;height:100%;gap:2px;padding:0 2px;
+}
+.wave-segment{
+  flex:1;
+  height:100%;
+  background:rgba(247,251,255,.06);
+  border-radius:1px;
+  transition:all .35s ease;
   position:relative;
 }
+.wave-segment.active{
+  background:linear-gradient(90deg,rgba(74,200,140,.72),rgba(120,220,170,.56));
+  box-shadow:
+    0 0 6px rgba(74,200,140,.35),
+    0 0 14px rgba(74,200,140,.14);
+}
+.wave-segment.active::after{
+  content:'';
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.22),transparent);
+  border-radius:inherit;
+}
+
 .board-overlay{
   position:absolute;
   top:0;left:0;right:0;bottom:0;
@@ -209,30 +271,13 @@ html,body,#root{
   display:flex;flex-direction:column;align-items:center;
   justify-content:center;
 }
-.turn-meter{
-  display:grid;
-  grid-template-columns:repeat(5,1fr);
-  gap:3px;
-  margin-bottom:8px;
-  position:absolute;
-  top:12%;
-}
-.turn-segment{
-  width:22px;height:7px;
-  border:1px solid rgba(232,242,250,.34);
-  background:rgba(247,251,255,.032);
-}
-.turn-segment.filled{
-  background:linear-gradient(90deg,rgba(247,251,255,.68),rgba(166,235,255,.44));
-  box-shadow:0 0 12px rgba(166,235,255,.18);
-}
 .combo-rating{
   font-size:32px;font-weight:900;
   font-family:Arial,Helvetica,sans-serif;
   color:rgba(247,251,255,.88);
   text-shadow:0 0 16px rgba(166,235,255,.28);
   position:absolute;
-  top:20%;
+  top:22%;
 }
 .game-over{
   font-size:42px;font-weight:900;
@@ -240,11 +285,11 @@ html,body,#root{
   text-shadow:0 0 20px rgba(255,0,0,.5);
 }
 
-/* ===== SKILLS ===== */
+/* ===== SKILLS - PSEUDO-3D CARD EFFECTS ===== */
 .skills-area{
   grid-area:skills;
   display:flex;flex-direction:column;align-items:center;
-  padding:0 0 32px;
+  padding:0 0 24px;
   position:relative;
 }
 .skills-label{
@@ -255,15 +300,47 @@ html,body,#root{
 }
 .skills-row{
   display:flex;gap:clamp(18px,2.8vmin,38px);justify-content:center;
-  perspective:600px;
+  perspective:800px;
   margin-top:13px;
 }
 .skill-box{
   width:var(--skill-size);height:var(--skill-size);
   position:relative;
   transform-style:preserve-3d;
-  transform:perspective(600px) rotateX(-10deg);
+  transform:perspective(800px) rotateX(-8deg);
+  cursor:pointer;
+  transition:transform .18s cubic-bezier(.23,1,.32,1),filter .18s ease;
+  will-change:transform;
 }
+.skill-box:hover{
+  filter:brightness(1.15);
+}
+.skill-box:hover:not(.on-cooldown){
+  animation:skill-float .6s cubic-bezier(.23,1,.32,1) forwards;
+}
+.skill-box.selected{
+  filter:brightness(1.2) drop-shadow(0 0 14px rgba(166,235,255,.38));
+}
+.skill-box.selected .skill-face.front{
+  border-color:rgba(166,235,255,.9);
+  background:
+    linear-gradient(145deg,rgba(166,235,255,.12),rgba(0,0,0,.08) 56%,rgba(166,235,255,.06)),
+    rgba(255,255,255,.04);
+}
+.skill-box.on-cooldown{
+  cursor:not-allowed;
+  filter:brightness(.55) saturate(.4);
+  animation:none !important;
+}
+.skill-box.on-cooldown .skill-cooldown-overlay{
+  opacity:1;
+}
+@keyframes skill-float{
+  0%{transform:perspective(800px) rotateX(-8deg) translateZ(0)}
+  60%{transform:perspective(800px) rotateX(-8deg) translateY(-8px) translateZ(20px) scale(1.04)}
+  100%{transform:perspective(800px) rotateX(-8deg) translateY(-4px) translateZ(12px) scale(1.02)}
+}
+
 .skill-face{
   position:absolute;
   border:1.5px solid rgba(232,242,250,.78);
@@ -271,32 +348,64 @@ html,body,#root{
     linear-gradient(145deg,rgba(255,255,255,.065),rgba(0,0,0,.08) 56%,rgba(166,235,255,.028)),
     rgba(255,255,255,.03);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.035);
+  transition:border-color .2s ease,background .2s ease,box-shadow .2s ease;
 }
 .skill-face.front{
   width:100%;height:100%;
   transform:translateZ(var(--skill-depth));
+  backface-visibility:visible;
 }
 .skill-face.back{
   width:100%;height:100%;
   transform:translateZ(0px) rotateY(180deg);
+  backface-visibility:hidden;
 }
 .skill-face.top{
   width:100%;height:var(--skill-depth);
   transform:rotateX(90deg) translateZ(0px);
   transform-origin:top center;
+  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.12));
 }
 .skill-face.bottom{
   width:100%;height:var(--skill-depth);
   transform:rotateX(-90deg) translateZ(calc(var(--skill-size) - var(--skill-depth)));
   transform-origin:bottom center;
+  background:linear-gradient(0deg,rgba(255,255,255,.04),rgba(0,0,0,.18));
 }
 .skill-face.left{
   width:var(--skill-depth);height:100%;
   transform:rotateY(-90deg) translateZ(0px);
   transform-origin:left center;
+  background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(0,0,0,.14));
 }
 .skill-face.right{
   width:var(--skill-depth);height:100%;
   transform:rotateY(90deg) translateZ(calc(var(--skill-size) - var(--skill-depth)));
   transform-origin:right center;
+  background:linear-gradient(270deg,rgba(255,255,255,.06),rgba(0,0,0,.14));
+}
+
+.skill-cooldown-overlay{
+  position:absolute;
+  inset:0;
+  border-radius:0;
+  background:rgba(0,0,0,.5);
+  opacity:0;
+  pointer-events:none;
+  z-index:8;
+  transition:opacity .3s ease;
+  backdrop-filter:blur(1px);
+}
+.skill-cooldown-overlay::after{
+  content:'';
+  position:absolute;
+  top:50%;left:50%;
+  width:36%;height:36%;
+  transform:translate(-50%,-50%) rotate(45deg);
+  border:2px solid rgba(255,255,255,.35);
+  opacity:0;
+  transition:opacity .3s ease;
+}
+.skill-box.on-cooldown .skill-cooldown-overlay::after{
+  opacity:1;
 }

@@ -67,6 +67,10 @@ function App() {
 
   return (
     <div className="game-shell">
+      <section className="func-panel func-left">
+        <div className="func-panel-inner" />
+      </section>
+
       <section className="enemies-area">
         <div className="enemies-grid">
           {(['A', 'B', 'C'] as const).map((rowKey) => {
@@ -98,6 +102,10 @@ function App() {
         </div>
       </section>
 
+      <section className="func-panel func-right">
+        <div className="func-panel-inner" />
+      </section>
+
       <section className="hp-area">
         <div className="bar-label">HP</div>
         <div className="bar-container bar-left">
@@ -113,13 +121,17 @@ function App() {
       </section>
 
       <section className="board-area">
+        <div className="wave-bar-wrapper">
+          <div className="wave-bar-track">
+            <div className="wave-bar-segments">
+              {Array.from({ length: turnTotal }).map((_, i) => (
+                <div key={i} className={`wave-segment${i < turnProgress ? ' active' : ''}`} />
+              ))}
+            </div>
+          </div>
+        </div>
         <GameCanvas />
         <div className="board-overlay">
-          <div className="turn-meter">
-            {Array.from({ length: turnTotal }).map((_, i) => (
-              <div key={i} className={`turn-segment${i < turnProgress ? ' filled' : ''}`} />
-            ))}
-          </div>
           <div className="combo-rating">{comboRating}</div>
           {gamePhase === 'OVER' && <div className="game-over">GAME OVER</div>}
         </div>
@@ -143,13 +155,14 @@ function App() {
         <div className="skills-label">SKILLS</div>
         <div className="skills-row">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="skill-box">
+            <div key={i} className="skill-box" data-skill={i}>
               <div className="skill-face front" />
               <div className="skill-face back" />
               <div className="skill-face top" />
               <div className="skill-face bottom" />
               <div className="skill-face left" />
               <div className="skill-face right" />
+              <div className="skill-cooldown-overlay" />
             </div>
           ))}
         </div>

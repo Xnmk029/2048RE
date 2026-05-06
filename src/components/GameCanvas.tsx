@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import Board from './Board';
+import ParticleSystem from './ParticleSystem';
 
 function CameraSetup() {
   const { camera } = useThree();
@@ -27,6 +28,8 @@ export default function GameCanvas() {
       <ambientLight intensity={0.55} />
       <directionalLight position={[6, 12, 10]} intensity={0.7} />
       <pointLight position={[-4, 4, 6]} intensity={0.25} color="#a6ebff" />
+
+      <ParticleSystem />
 
       <Board />
     </Canvas>
